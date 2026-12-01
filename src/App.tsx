@@ -6,6 +6,7 @@ import {
   generateInviteCode,
   getTodayIso,
 } from './data/defaults';
+import { getLocalSession, LocalAccount, localSignOut } from './lib/localAuth';
 import { enqueueOfflineAction, flushOfflineQueue, getOfflineQueue } from './lib/offlineQueue';
 import {
   addMemberInSupabase,
@@ -23,7 +24,7 @@ import {
   updateRoomConfigInSupabase,
   upsertExpenseInSupabase,
 } from './lib/roomSync';
-import { isSupabaseConfigured, supabase } from './lib/supabase';
+import { isSupabaseConfigured, signOutUser, supabase } from './lib/supabase';
 import {
   AppSettings,
   CategoryId,
@@ -38,6 +39,7 @@ import {
 import { computeEffectiveMeals, computeMonthMetrics } from './utils/calculations';
 import { formatMoney, formatMonthLabel, shiftMonthKey } from './utils/format';
 import { AddExpenseSheet } from './components/AddExpenseSheet';
+import { AuthView } from './components/AuthPages';
 import { AuthRoomGate } from './components/AuthRoomGate';
 import { BottomTabBar } from './components/BottomTabBar';
 import { BeforeInstallPromptEvent, InstallGuideSheet } from './components/InstallGuideSheet';
@@ -87,10 +89,16 @@ export const App: React.FC = () => {
     return new URLSearchParams(window.location.search).get('showcase') === '1';
   });
 
-  // Supabase Auth & Room state
+  // Auth & Room state (supports both Local Auth Preview and Supabase Auth)
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
+  const [localUser, setLocalUser] = useState<LocalAccount | null>(() =>
+    isSupabaseConfigured ? null : getLocalSession()
+  );
+  const [authView, setAuthView] = useState<AuthView>('login');
+  const [recoveryMode, setRecoveryMode] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | undefined>(undefined);
+  const [userName, setUserName] = useState<string | undefined>(undefined);
   const [dbRoomId, setDbRoomId] = useState<string | null>(null);
 
   const [snackbar, setSnackbar] = useState<{
@@ -145,6 +153,7 @@ export const App: React.FC = () => {
       if (sessionUser) {
         setUserId(sessionUser.id);
         setUserEmail(sessionUser.email);
+        setUserName((sessionUser.user_metadata?.full_name as string) || sessionUser.email);
         const rid = await findMyRoomId(sessionUser.id);
         if (mounted && rid) {
           setDbRoomId(rid);
@@ -156,18 +165,23 @@ export const App: React.FC = () => {
     };
     init();
 
-    const { data: sub } = supabase.auth.onAuthStateChange(async (_evt, session) => {
+    const { data: sub } = supabase.auth.onAuthStateChange(async (evt, session) => {
+      if (evt === 'PASSWORD_RECOVERY') {
+        setRecoveryMode(true);
+        setAuthView('update-password');
+      }
       const u = session?.user;
       setUserId(u?.id || null);
       setUserEmail(u?.email);
-      if (u) {
+      setUserName((u?.user_metadata?.full_name as string) || u?.email);
+      if (u && evt !== 'PASSWORD_RECOVERY') {
         const rid = await findMyRoomId(u.id);
         setDbRoomId(rid);
         if (rid) {
           const loaded = await fetchRoomStateFromSupabase(rid, u.id);
           if (loaded) setState(loaded);
         }
-      } else {
+      } else if (!u) {
         setDbRoomId(null);
       }
     });
@@ -334,6 +348,20 @@ export const App: React.FC = () => {
     const loaded = await fetchRoomStateFromSupabase(res.roomId, userId, state.settings.theme);
     if (loaded) setState(loaded);
     return null;
+  };
+
+  const handleLogout = async () => {
+    if (isSupabaseConfigured) {
+      await signOutUser();
+      setUserId(null);
+      setDbRoomId(null);
+    } else {
+      localSignOut();
+      setLocalUser(null);
+    }
+    setAuthView('login');
+    setScreen('home');
+    triggerSnackbar('Logged out', null);
   };
 
   const handleNavigate = (target: ScreenId, filterCat?: CategoryId) => {
@@ -628,36 +656,49 @@ export const App: React.FC = () => {
     setScreen('home');
   };
 
+  const isAuthenticated = isSupabaseConfigured ? Boolean(userId) : Boolean(localUser);
+  const hasRoom = isSupabaseConfigured ? Boolean(dbRoomId) : state.isOnboarded;
+  const activeEmail = isSupabaseConfigured ? userEmail : localUser?.email;
+  const activeName = isSupabaseConfigured ? userName : localUser?.name;
+
   const renderActiveScreen = () => {
-    if (isSupabaseConfigured) {
-      if (authLoading) {
-        return (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 12 }}>
-            <div className="skeleton" style={{ height: 120 }} />
-            <div className="skeleton" style={{ height: 80 }} />
-          </div>
-        );
-      }
-      if (!userId) {
-        return (
-          <AuthRoomGate
-            mode="auth"
-            onCreateRoom={handleCreateDbRoom}
-            onJoinRoom={handleJoinDbRoom}
-          />
-        );
-      }
-      if (!dbRoomId) {
+    if (authLoading) {
+      return (
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 12 }}>
+          <div className="skeleton" style={{ height: 120 }} />
+          <div className="skeleton" style={{ height: 80 }} />
+        </div>
+      );
+    }
+
+    if (!isAuthenticated || recoveryMode) {
+      return (
+        <AuthRoomGate
+          mode="auth"
+          authInitialView={recoveryMode ? 'update-password' : authView}
+          onLocalAuthenticated={(user) => {
+            setLocalUser(user);
+            triggerSnackbar(`Welcome, ${user.name}`, null);
+          }}
+          onPasswordUpdated={() => setRecoveryMode(false)}
+          onCreateRoom={handleCreateDbRoom}
+          onJoinRoom={handleJoinDbRoom}
+        />
+      );
+    }
+
+    if (!hasRoom) {
+      if (isSupabaseConfigured) {
         return (
           <AuthRoomGate
             mode="room"
-            userEmail={userEmail}
+            userEmail={activeEmail}
+            onLocalAuthenticated={(user) => setLocalUser(user)}
             onCreateRoom={handleCreateDbRoom}
             onJoinRoom={handleJoinDbRoom}
           />
         );
       }
-    } else if (!state.isOnboarded) {
       return <RoomSetupScreen onComplete={handleCompleteLocalOnboarding} />;
     }
 
@@ -758,6 +799,8 @@ export const App: React.FC = () => {
         return (
           <SettingsScreen
             state={state}
+            userEmail={activeEmail}
+            userName={activeName}
             offlineQueueCount={offlineQueueCount}
             onBack={() => setScreen('more')}
             onOpenInstallGuide={() => setInstallSheetOpen(true)}
@@ -768,6 +811,7 @@ export const App: React.FC = () => {
             onUpdateSettings={handleUpdateSettings}
             onToggleCategory={handleToggleCategory}
             onAddCustomCategory={handleAddCustomCategory}
+            onLogout={handleLogout}
             onResetApp={handleResetApp}
             onNotify={(msg) => triggerSnackbar(msg, null)}
           />
@@ -775,7 +819,7 @@ export const App: React.FC = () => {
     }
   };
 
-  const showAppChrome = isSupabaseConfigured ? Boolean(userId && dbRoomId) : state.isOnboarded;
+  const showAppChrome = isAuthenticated && hasRoom && !recoveryMode;
 
   return (
     <div className="desktop-stage" data-stage-theme={resolvedTheme}>

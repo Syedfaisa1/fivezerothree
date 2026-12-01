@@ -7,14 +7,18 @@ import {
   Download,
   Globe,
   KeyRound,
+  Lock,
+  LogOut,
   Moon,
   Plus,
   RotateCcw,
   SlidersHorizontal,
   Sun,
   Tag,
+  User,
 } from 'lucide-react';
-import { isSupabaseConfigured, signOutUser } from '../lib/supabase';
+import { localResetPassword } from '../lib/localAuth';
+import { isSupabaseConfigured, updateUserPassword } from '../lib/supabase';
 import {
   AppSettings,
   CategoryId,
@@ -25,9 +29,12 @@ import {
   ThemeMode,
 } from '../types';
 import { SPLIT_TYPE_LABELS } from '../utils/format';
+import { BottomSheet } from '../components/BottomSheet';
 
 interface SettingsScreenProps {
   state: RoomSplitState;
+  userEmail?: string;
+  userName?: string;
   offlineQueueCount: number;
   onBack: () => void;
   onOpenInstallGuide: () => void;
@@ -35,12 +42,15 @@ interface SettingsScreenProps {
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onToggleCategory: (catId: CategoryId) => void;
   onAddCustomCategory: (name: string) => void;
+  onLogout: () => void;
   onResetApp: () => void;
   onNotify: (msg: string) => void;
 }
 
 export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   state,
+  userEmail,
+  userName,
   offlineQueueCount,
   onBack,
   onOpenInstallGuide,
@@ -48,16 +58,51 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onUpdateSettings,
   onToggleCategory,
   onAddCustomCategory,
+  onLogout,
   onResetApp,
   onNotify,
 }) => {
   const { settings } = state;
   const [newCat, setNewCat] = useState('');
   const [roomInput, setRoomInput] = useState(state.room.name);
+  const [pwSheetOpen, setPwSheetOpen] = useState(false);
+  const [newPw, setNewPw] = useState('');
+  const [confirmPw, setConfirmPw] = useState('');
+  const [pwError, setPwError] = useState('');
 
   const handleCopyInvite = () => {
     navigator.clipboard?.writeText(state.room.inviteCode).catch(() => undefined);
     onNotify(`Copied room code ${state.room.inviteCode}`);
+  };
+
+  const handleChangePassword = async (e: React.FormEvent) => {
+    e.preventDefault();
+    setPwError('');
+    if (newPw.length < 6) {
+      setPwError('Password must be at least 6 characters.');
+      return;
+    }
+    if (newPw !== confirmPw) {
+      setPwError('Passwords do not match.');
+      return;
+    }
+    if (isSupabaseConfigured) {
+      const { error } = await updateUserPassword(newPw);
+      if (error) {
+        setPwError(error.message);
+        return;
+      }
+    } else if (userEmail) {
+      const res = localResetPassword(userEmail, newPw);
+      if (!res.ok) {
+        setPwError(res.error || 'Could not update password.');
+        return;
+      }
+    }
+    setPwSheetOpen(false);
+    setNewPw('');
+    setConfirmPw('');
+    onNotify('Password updated');
   };
 
   return (
@@ -71,10 +116,59 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <h1 className="t-title" style={{ margin: 0 }}>
               Settings
             </h1>
-            <div className="t-caption">Flat details, install &amp; preferences</div>
+            <div className="t-caption">Account, flat details &amp; preferences</div>
           </div>
         </div>
       </header>
+
+      {/* Account & Logout Card */}
+      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+            <span
+              style={{
+                width: 38,
+                height: 38,
+                borderRadius: 999,
+                background: 'var(--primary-soft)',
+                color: 'var(--primary-text)',
+                display: 'inline-flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+              }}
+            >
+              <User size={18} />
+            </span>
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 15 }}>{userName || 'Signed-in User'}</div>
+              <div className="t-caption">{userEmail || 'Local account'}</div>
+            </div>
+          </div>
+          <span className="status-badge badge-get">Active</span>
+        </div>
+
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button
+            type="button"
+            className="btn-pill btn-secondary"
+            style={{ flex: 1, minHeight: 44, fontSize: 13.5 }}
+            onClick={() => {
+              setPwError('');
+              setPwSheetOpen(true);
+            }}
+          >
+            <Lock size={15} /> Change password
+          </button>
+          <button
+            type="button"
+            className="btn-pill btn-secondary"
+            style={{ flex: 1, minHeight: 44, fontSize: 13.5, color: 'var(--owe-text)' }}
+            onClick={onLogout}
+          >
+            <LogOut size={15} /> Log out
+          </button>
+        </div>
+      </section>
 
       {/* Install on Mobile */}
       <button
@@ -157,18 +251,6 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </span>
           <span className="t-caption">{offlineQueueCount} queued</span>
         </div>
-
-        {isSupabaseConfigured && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <button
-              type="button"
-              className="btn-sm-pill btn-secondary"
-              onClick={() => signOutUser()}
-            >
-              Sign out of Supabase
-            </button>
-          </div>
-        )}
       </section>
 
       {/* Theme, Currency, Language, Split Default */}
@@ -349,6 +431,53 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       >
         <RotateCcw size={17} /> Start fresh (reset room &amp; data)
       </button>
+
+      {/* Change Password Sheet */}
+      <BottomSheet
+        open={pwSheetOpen}
+        onClose={() => setPwSheetOpen(false)}
+        title="Change password"
+        subtitle={userEmail}
+      >
+        <form onSubmit={handleChangePassword} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          {pwError && (
+            <div className="status-badge badge-owe" style={{ whiteSpace: 'normal', padding: 10 }}>
+              {pwError}
+            </div>
+          )}
+          <input
+            type="password"
+            value={newPw}
+            onChange={(e) => setNewPw(e.target.value)}
+            placeholder="New password (min 6 chars)"
+            aria-label="New password"
+            style={{
+              minHeight: 48,
+              padding: '0 14px',
+              borderRadius: 12,
+              border: '1px solid var(--border)',
+              background: 'var(--surface-subtle)',
+            }}
+          />
+          <input
+            type="password"
+            value={confirmPw}
+            onChange={(e) => setConfirmPw(e.target.value)}
+            placeholder="Confirm new password"
+            aria-label="Confirm new password"
+            style={{
+              minHeight: 48,
+              padding: '0 14px',
+              borderRadius: 12,
+              border: '1px solid var(--border)',
+              background: 'var(--surface-subtle)',
+            }}
+          />
+          <button type="submit" className="btn-pill btn-primary">
+            Update Password
+          </button>
+        </form>
+      </BottomSheet>
     </div>
   );
 };

@@ -22,8 +22,37 @@ export const supabase: SupabaseClient | null = isSupabaseConfigured
     })
   : null;
 
+export async function signInWithPassword(email: string, password: string) {
+  if (!supabase) return { error: new Error('Supabase is not connected yet.') };
+  return supabase.auth.signInWithPassword({ email, password });
+}
+
+export async function signUpWithPassword(name: string, email: string, password: string) {
+  if (!supabase) return { data: null, error: new Error('Supabase is not connected yet.') };
+  return supabase.auth.signUp({
+    email,
+    password,
+    options: {
+      data: { full_name: name },
+      emailRedirectTo: window.location.origin,
+    },
+  });
+}
+
+export async function sendPasswordResetEmail(email: string) {
+  if (!supabase) return { error: new Error('Supabase is not connected yet.') };
+  return supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: window.location.origin,
+  });
+}
+
+export async function updateUserPassword(newPassword: string) {
+  if (!supabase) return { error: new Error('Supabase is not connected yet.') };
+  return supabase.auth.updateUser({ password: newPassword });
+}
+
 export async function signInWithGoogle() {
-  if (!supabase) return { error: new Error('Supabase is running in local Room 503 mode.') };
+  if (!supabase) return { error: new Error('Supabase is not connected yet.') };
   return supabase.auth.signInWithOAuth({
     provider: 'google',
     options: { redirectTo: window.location.origin },
@@ -31,7 +60,7 @@ export async function signInWithGoogle() {
 }
 
 export async function signInWithMagicLink(email: string) {
-  if (!supabase) return { error: new Error('Supabase is running in local Room 503 mode.') };
+  if (!supabase) return { error: new Error('Supabase is not connected yet.') };
   return supabase.auth.signInWithOtp({
     email,
     options: { emailRedirectTo: window.location.origin },

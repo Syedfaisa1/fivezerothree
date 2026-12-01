@@ -116,6 +116,8 @@ const ShowcasePhone: React.FC<PhoneFrameProps> = ({
         return (
           <SettingsScreen
             state={themedState}
+            userEmail="roommate@example.com"
+            userName={themedState.members[0]?.name || 'Roommate'}
             offlineQueueCount={0}
             onBack={noop}
             onOpenInstallGuide={noop}
@@ -123,6 +125,7 @@ const ShowcasePhone: React.FC<PhoneFrameProps> = ({
             onUpdateSettings={noop}
             onToggleCategory={noop}
             onAddCustomCategory={noop}
+            onLogout={noop}
             onResetApp={noop}
             onNotify={noop}
           />
