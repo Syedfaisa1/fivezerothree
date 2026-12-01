@@ -1,0 +1,882 @@
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { LayoutGrid, Moon, Smartphone, Sun, WifiOff } from 'lucide-react';
+import {
+  createBlankState,
+  createMemberObject,
+  generateInviteCode,
+  getTodayIso,
+} from './data/defaults';
+import { enqueueOfflineAction, flushOfflineQueue, getOfflineQueue } from './lib/offlineQueue';
+import {
+  addMemberInSupabase,
+  createRoomInSupabase,
+  fetchRoomStateFromSupabase,
+  findMyRoomId,
+  joinRoomInSupabase,
+  logActivityInSupabase,
+  removeMemberInSupabase,
+  setMonthStatusInSupabase,
+  softDeleteExpenseInSupabase,
+  syncMealsInSupabase,
+  togglePaymentInSupabase,
+  updateMemberInSupabase,
+  updateRoomConfigInSupabase,
+  upsertExpenseInSupabase,
+} from './lib/roomSync';
+import { isSupabaseConfigured, supabase } from './lib/supabase';
+import {
+  AppSettings,
+  CategoryId,
+  DayKey,
+  Expense,
+  MealSlotKey,
+  Member,
+  MemberId,
+  RoomSplitState,
+  ScreenId,
+} from './types';
+import { computeEffectiveMeals, computeMonthMetrics } from './utils/calculations';
+import { formatMoney, formatMonthLabel, shiftMonthKey } from './utils/format';
+import { AddExpenseSheet } from './components/AddExpenseSheet';
+import { AuthRoomGate } from './components/AuthRoomGate';
+import { BottomTabBar } from './components/BottomTabBar';
+import { BeforeInstallPromptEvent, InstallGuideSheet } from './components/InstallGuideSheet';
+import { RoomSetupScreen } from './components/RoomSetupScreen';
+import { ShowcaseGallery } from './components/ShowcaseGallery';
+import { Snackbar } from './components/Snackbar';
+import { ExpensesScreen } from './screens/ExpensesScreen';
+import { HomeScreen } from './screens/HomeScreen';
+import { MembersScreen } from './screens/MembersScreen';
+import { MenuScreen } from './screens/MenuScreen';
+import { MoreScreen } from './screens/MoreScreen';
+import { ReportsScreen } from './screens/ReportsScreen';
+import { SettingsScreen } from './screens/SettingsScreen';
+import { SettlementScreen } from './screens/SettlementScreen';
+
+const STORAGE_KEY = 'roomsplit-dynamic-v1';
+
+function loadInitialState(): RoomSplitState {
+  try {
+    const raw = localStorage.getItem(STORAGE_KEY);
+    if (!raw) return createBlankState();
+    const parsed = JSON.parse(raw) as RoomSplitState;
+    if (!parsed || !Array.isArray(parsed.members) || !parsed.settings || !parsed.room) {
+      return createBlankState();
+    }
+    return parsed;
+  } catch {
+    return createBlankState();
+  }
+}
+
+export const App: React.FC = () => {
+  const [state, setState] = useState<RoomSplitState>(loadInitialState);
+  const [screen, setScreen] = useState<ScreenId>('home');
+  const [expenseCategoryFilter, setExpenseCategoryFilter] = useState<CategoryId | 'all'>('all');
+  const [addSheetOpen, setAddSheetOpen] = useState(false);
+  const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
+  const [installSheetOpen, setInstallSheetOpen] = useState(false);
+  const [deferredInstallPrompt, setDeferredInstallPrompt] =
+    useState<BeforeInstallPromptEvent | null>(null);
+  const [isOnline, setIsOnline] = useState(() =>
+    typeof navigator !== 'undefined' ? navigator.onLine : true
+  );
+  const [offlineQueueCount, setOfflineQueueCount] = useState(() => getOfflineQueue().length);
+  const [showcaseMode, setShowcaseMode] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return new URLSearchParams(window.location.search).get('showcase') === '1';
+  });
+
+  // Supabase Auth & Room state
+  const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
+  const [userId, setUserId] = useState<string | null>(null);
+  const [userEmail, setUserEmail] = useState<string | undefined>(undefined);
+  const [dbRoomId, setDbRoomId] = useState<string | null>(null);
+
+  const [snackbar, setSnackbar] = useState<{
+    id: number;
+    message: string;
+    prevSnapshot: RoomSplitState | null;
+  } | null>(null);
+  const snackTimerRef = useRef<number | null>(null);
+
+  const [systemDark, setSystemDark] = useState(() =>
+    typeof window !== 'undefined' &&
+    window.matchMedia &&
+    window.matchMedia('(prefers-color-scheme: dark)').matches
+  );
+
+  const triggerSnackbar = useCallback(
+    (message: string, prevSnapshot: RoomSplitState | null) => {
+      if (snackTimerRef.current) window.clearTimeout(snackTimerRef.current);
+      const id = Date.now();
+      setSnackbar({ id, message, prevSnapshot });
+      snackTimerRef.current = window.setTimeout(() => {
+        setSnackbar((cur) => (cur?.id === id ? null : cur));
+      }, 6000);
+    },
+    []
+  );
+
+  const refreshFromDb = useCallback(
+    async (roomId: string, uid: string) => {
+      const fresh = await fetchRoomStateFromSupabase(
+        roomId,
+        uid,
+        state.settings.theme,
+        state.month
+      );
+      if (fresh) setState(fresh);
+    },
+    [state.settings.theme, state.month]
+  );
+
+  useEffect(() => {
+    if (!supabase) {
+      setAuthLoading(false);
+      return;
+    }
+
+    let mounted = true;
+    const init = async () => {
+      const { data } = await supabase!.auth.getSession();
+      const sessionUser = data.session?.user;
+      if (!mounted) return;
+      if (sessionUser) {
+        setUserId(sessionUser.id);
+        setUserEmail(sessionUser.email);
+        const rid = await findMyRoomId(sessionUser.id);
+        if (mounted && rid) {
+          setDbRoomId(rid);
+          const loaded = await fetchRoomStateFromSupabase(rid, sessionUser.id);
+          if (mounted && loaded) setState(loaded);
+        }
+      }
+      if (mounted) setAuthLoading(false);
+    };
+    init();
+
+    const { data: sub } = supabase.auth.onAuthStateChange(async (_evt, session) => {
+      const u = session?.user;
+      setUserId(u?.id || null);
+      setUserEmail(u?.email);
+      if (u) {
+        const rid = await findMyRoomId(u.id);
+        setDbRoomId(rid);
+        if (rid) {
+          const loaded = await fetchRoomStateFromSupabase(rid, u.id);
+          if (loaded) setState(loaded);
+        }
+      } else {
+        setDbRoomId(null);
+      }
+    });
+
+    return () => {
+      mounted = false;
+      sub.subscription.unsubscribe();
+    };
+  }, []);
+
+  useEffect(() => {
+    if (!supabase || !dbRoomId || !userId) return;
+    const channel = supabase
+      .channel(`room-${dbRoomId}`)
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', filter: `room_id=eq.${dbRoomId}` },
+        () => {
+          refreshFromDb(dbRoomId, userId);
+        }
+      )
+      .subscribe();
+    return () => {
+      supabase?.removeChannel(channel);
+    };
+  }, [dbRoomId, userId, refreshFromDb]);
+
+  useEffect(() => {
+    const mq = window.matchMedia?.('(prefers-color-scheme: dark)');
+    if (!mq) return;
+    const listener = (e: MediaQueryListEvent) => setSystemDark(e.matches);
+    mq.addEventListener('change', listener);
+    return () => mq.removeEventListener('change', listener);
+  }, []);
+
+  useEffect(() => {
+    const onBeforeInstall = (e: Event) => {
+      e.preventDefault();
+      setDeferredInstallPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    return () => window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+  }, []);
+
+  useEffect(() => {
+    const handleOnline = async () => {
+      setIsOnline(true);
+      const res = await flushOfflineQueue();
+      setOfflineQueueCount(res.remaining);
+      if (res.flushed > 0) {
+        triggerSnackbar(`Synced ${res.flushed} offline change(s)`, null);
+        if (dbRoomId && userId) refreshFromDb(dbRoomId, userId);
+      }
+    };
+    const handleOffline = () => setIsOnline(false);
+    window.addEventListener('online', handleOnline);
+    window.addEventListener('offline', handleOffline);
+    return () => {
+      window.removeEventListener('online', handleOnline);
+      window.removeEventListener('offline', handleOffline);
+    };
+  }, [dbRoomId, userId, refreshFromDb, triggerSnackbar]);
+
+  useEffect(() => {
+    document.title = state.room.name ? `RoomSplit — ${state.room.name}` : 'RoomSplit';
+  }, [state.room.name]);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      } catch {
+        // Ignore quota errors
+      }
+    }
+  }, [state]);
+
+  const resolvedTheme: 'light' | 'dark' =
+    state.settings.theme === 'system'
+      ? systemDark
+        ? 'dark'
+        : 'light'
+      : state.settings.theme;
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', resolvedTheme);
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) {
+      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0F1514' : '#0F766E');
+    }
+  }, [resolvedTheme]);
+
+  const monthMealCounts = state.mealCountsByMonth[state.month] || {};
+  const monthGuestMeals = state.guestMealsByMonth[state.month] || [];
+
+  const metrics = useMemo(
+    () =>
+      computeMonthMetrics(
+        state.expenses,
+        state.members,
+        state.month,
+        monthMealCounts,
+        monthGuestMeals
+      ),
+    [state.expenses, state.members, state.month, monthMealCounts, monthGuestMeals]
+  );
+
+  const effectiveMeals = useMemo(
+    () => computeEffectiveMeals(state.members, monthMealCounts, monthGuestMeals),
+    [state.members, monthMealCounts, monthGuestMeals]
+  );
+
+  const commitChange = (
+    updater: (prev: RoomSplitState) => RoomSplitState,
+    toastMessage: string,
+    queueType?: 'save_expense' | 'delete_expense' | 'toggle_payment' | 'update_meals' | 'close_month',
+    queuePayload: Record<string, unknown> = {}
+  ) => {
+    if (queueType && !isOnline) {
+      const nextQueue = enqueueOfflineAction(queueType, queuePayload);
+      setOfflineQueueCount(nextQueue.length);
+    }
+    setState((prev) => {
+      const next = updater(prev);
+      triggerSnackbar(toastMessage, prev);
+      return next;
+    });
+  };
+
+  const handleUndo = () => {
+    if (!snackbar?.prevSnapshot) return;
+    setState(snackbar.prevSnapshot);
+    setSnackbar(null);
+    if (snackTimerRef.current) window.clearTimeout(snackTimerRef.current);
+  };
+
+  const handleCompleteLocalOnboarding = (roomName: string, members: Member[]) => {
+    setState((prev) => ({
+      ...prev,
+      isOnboarded: true,
+      room: {
+        id: prev.room.id,
+        name: roomName,
+        inviteCode: generateInviteCode(roomName),
+      },
+      members,
+      activeMemberId: members[0]?.id || '',
+    }));
+  };
+
+  const handleCreateDbRoom = async (roomName: string, members: Member[]) => {
+    const res = await createRoomInSupabase(roomName, members);
+    if (res.error || !res.roomId || !userId) return res.error || 'Could not create room';
+    setDbRoomId(res.roomId);
+    const loaded = await fetchRoomStateFromSupabase(res.roomId, userId, state.settings.theme);
+    if (loaded) setState(loaded);
+    return null;
+  };
+
+  const handleJoinDbRoom = async (inviteCode: string, memberName: string, upiId: string) => {
+    const res = await joinRoomInSupabase(inviteCode, memberName, upiId);
+    if (res.error || !res.roomId || !userId) return res.error || 'Invalid invite code';
+    setDbRoomId(res.roomId);
+    const loaded = await fetchRoomStateFromSupabase(res.roomId, userId, state.settings.theme);
+    if (loaded) setState(loaded);
+    return null;
+  };
+
+  const handleNavigate = (target: ScreenId, filterCat?: CategoryId) => {
+    if (target === 'expenses') {
+      setExpenseCategoryFilter(filterCat || 'all');
+    }
+    setScreen(target);
+  };
+
+  const handleSaveExpense = (
+    expenseData: Omit<Expense, 'id' | 'createdBy' | 'history'>,
+    existingId?: string
+  ) => {
+    const nowIso = new Date().toISOString();
+    const moneyText = formatMoney(expenseData.amountPaise, state.settings.currency);
+    const isNew = !existingId;
+    const id = existingId || (crypto.randomUUID ? crypto.randomUUID() : `exp-${Date.now()}`);
+
+    const existing = state.expenses.find((e) => e.id === existingId);
+    const nextExpense: Expense = {
+      ...expenseData,
+      id,
+      createdBy: existing?.createdBy || state.activeMemberId,
+      history: [
+        ...(existing?.history || []),
+        {
+          at: nowIso,
+          by: state.activeMemberId,
+          summary: isNew ? `Created ${moneyText}` : `Updated to ${moneyText}`,
+        },
+      ],
+    };
+
+    const logText = isNew
+      ? `Added ${expenseData.title} ${moneyText}`
+      : `Edited ${expenseData.title} (${moneyText})`;
+
+    commitChange(
+      (prev) => ({
+        ...prev,
+        expenses: isNew
+          ? [nextExpense, ...prev.expenses]
+          : prev.expenses.map((e) => (e.id === id ? nextExpense : e)),
+        activityLog: [
+          { id: `act-${Date.now()}`, at: nowIso, actor: prev.activeMemberId, text: logText },
+          ...prev.activityLog,
+        ],
+      }),
+      isNew ? `Added ${expenseData.title}` : `Updated ${expenseData.title}`,
+      'save_expense',
+      { roomId: dbRoomId, expense: nextExpense, isNew }
+    );
+
+    if (dbRoomId && isOnline) {
+      upsertExpenseInSupabase(dbRoomId, nextExpense, isNew);
+      logActivityInSupabase(dbRoomId, state.activeMemberId, logText);
+    }
+  };
+
+  const handleDeleteExpense = (expenseId: string) => {
+    const target = state.expenses.find((e) => e.id === expenseId);
+    const nowIso = new Date().toISOString();
+    const logText = `Deleted ${target?.title || 'expense'}`;
+
+    commitChange(
+      (prev) => ({
+        ...prev,
+        expenses: prev.expenses.map((e) =>
+          e.id === expenseId ? { ...e, deletedAt: nowIso } : e
+        ),
+        activityLog: [
+          { id: `act-${Date.now()}`, at: nowIso, actor: prev.activeMemberId, text: logText },
+          ...prev.activityLog,
+        ],
+      }),
+      logText,
+      'delete_expense',
+      { expenseId }
+    );
+
+    if (dbRoomId && isOnline) {
+      softDeleteExpenseInSupabase(expenseId);
+      logActivityInSupabase(dbRoomId, state.activeMemberId, logText);
+    }
+  };
+
+  const handleUpdateDish = (day: DayKey, slot: MealSlotKey, dish: string) => {
+    const nextMenu = {
+      ...state.weeklyMenu,
+      [day]: { ...state.weeklyMenu[day], [slot]: dish },
+    };
+    commitChange(
+      (prev) => ({ ...prev, weeklyMenu: nextMenu }),
+      `Updated ${slot} menu`,
+      'update_meals'
+    );
+    if (dbRoomId && isOnline) {
+      syncMealsInSupabase(dbRoomId, state.month, monthMealCounts, monthGuestMeals, nextMenu);
+    }
+  };
+
+  const handleAdjustMealCount = (memberId: MemberId, delta: number) => {
+    const name = state.members.find((m) => m.id === memberId)?.name || 'Roommate';
+    const nextCounts = {
+      ...monthMealCounts,
+      [memberId]: Math.max(0, (monthMealCounts[memberId] || 0) + delta),
+    };
+    commitChange(
+      (prev) => ({
+        ...prev,
+        mealCountsByMonth: {
+          ...prev.mealCountsByMonth,
+          [prev.month]: nextCounts,
+        },
+      }),
+      `Updated ${name}'s meals`,
+      'update_meals'
+    );
+    if (dbRoomId && isOnline) {
+      syncMealsInSupabase(dbRoomId, state.month, nextCounts, monthGuestMeals, state.weeklyMenu);
+    }
+  };
+
+  const handleAddGuestMeal = (hostMemberId: MemberId, count: number, note: string) => {
+    const name = state.members.find((m) => m.id === hostMemberId)?.name || 'Roommate';
+    const nextGuestMeals = [
+      ...monthGuestMeals,
+      { id: `gm-${Date.now()}`, hostMemberId, count, note },
+    ];
+    commitChange(
+      (prev) => ({
+        ...prev,
+        guestMealsByMonth: {
+          ...prev.guestMealsByMonth,
+          [prev.month]: nextGuestMeals,
+        },
+      }),
+      `Added ${count} guest meal(s) to ${name}`,
+      'update_meals'
+    );
+    if (dbRoomId && isOnline) {
+      syncMealsInSupabase(dbRoomId, state.month, monthMealCounts, nextGuestMeals, state.weeklyMenu);
+    }
+  };
+
+  const handleToggleTransferPaid = (transferId: string) => {
+    const curPaid = state.paidTransfersByMonth[state.month] || [];
+    const already = curPaid.includes(transferId);
+    const transferObj = metrics.transfers.find((t) => t.id === transferId);
+    commitChange(
+      (prev) => {
+        const existing = prev.paidTransfersByMonth[prev.month] || [];
+        return {
+          ...prev,
+          paidTransfersByMonth: {
+            ...prev.paidTransfersByMonth,
+            [prev.month]: already
+              ? existing.filter((id) => id !== transferId)
+              : [...existing, transferId],
+          },
+        };
+      },
+      already ? 'Marked transfer as pending' : 'Marked transfer as paid',
+      'toggle_payment',
+      { roomId: dbRoomId, monthKey: state.month, transfer: transferObj, paid: !already }
+    );
+    if (dbRoomId && isOnline && transferObj) {
+      togglePaymentInSupabase(dbRoomId, state.month, transferObj, !already);
+    }
+  };
+
+  const handleCloseMonth = () => {
+    const isClosed = state.closedMonths.includes(state.month);
+    const nextStatus = isClosed ? 'Open' : 'Closed';
+    const label = formatMonthLabel(state.month);
+    commitChange(
+      (prev) => ({
+        ...prev,
+        closedMonths: isClosed
+          ? prev.closedMonths.filter((m) => m !== state.month)
+          : [...prev.closedMonths, state.month],
+      }),
+      isClosed ? `Reopened ${label}` : `Closed ${label}`,
+      'close_month',
+      { roomId: dbRoomId, monthKey: state.month, status: nextStatus }
+    );
+    if (dbRoomId && isOnline) {
+      setMonthStatusInSupabase(dbRoomId, state.month, nextStatus);
+    }
+  };
+
+  const handleAddMember = (name: string, upiId: string) => {
+    const nextMember = createMemberObject(name, state.members.length, 'member', upiId);
+    if (dbRoomId && crypto.randomUUID) {
+      nextMember.id = crypto.randomUUID();
+    }
+    commitChange(
+      (prev) => ({ ...prev, members: [...prev.members, nextMember] }),
+      `Added ${name}`
+    );
+    if (dbRoomId && isOnline) {
+      addMemberInSupabase(dbRoomId, nextMember);
+    }
+  };
+
+  const handleUpdateMember = (memberId: MemberId, name: string, upiId: string) => {
+    commitChange(
+      (prev) => ({
+        ...prev,
+        members: prev.members.map((m) =>
+          m.id === memberId
+            ? { ...m, name, initial: name.charAt(0).toUpperCase(), upiId }
+            : m
+        ),
+      }),
+      `Updated ${name}`
+    );
+    if (dbRoomId && isOnline) {
+      updateMemberInSupabase(memberId, name, upiId);
+    }
+  };
+
+  const handleRemoveMember = (memberId: MemberId) => {
+    const target = state.members.find((m) => m.id === memberId);
+    commitChange(
+      (prev) => {
+        const remaining = prev.members.filter((m) => m.id !== memberId);
+        return {
+          ...prev,
+          members: remaining,
+          activeMemberId:
+            prev.activeMemberId === memberId
+              ? remaining[0]?.id || ''
+              : prev.activeMemberId,
+        };
+      },
+      `Removed ${target?.name || 'roommate'}`
+    );
+    if (dbRoomId && isOnline) {
+      removeMemberInSupabase(memberId);
+    }
+  };
+
+  const handleUpdateSettings = (patch: Partial<AppSettings>) => {
+    setState((prev) => ({
+      ...prev,
+      settings: { ...prev.settings, ...patch },
+    }));
+    if (dbRoomId && isOnline) {
+      updateRoomConfigInSupabase(dbRoomId, {
+        currency: patch.currency,
+        default_split: patch.defaultSplit,
+        language: patch.language,
+      });
+    }
+  };
+
+  const handleToggleCategory = (catId: CategoryId) => {
+    const nextCats = state.categories.map((c) =>
+      c.id === catId ? { ...c, enabled: !c.enabled } : c
+    );
+    setState((prev) => ({ ...prev, categories: nextCats }));
+    if (dbRoomId && isOnline) {
+      updateRoomConfigInSupabase(dbRoomId, { categories: nextCats });
+    }
+  };
+
+  const handleAddCustomCategory = (name: string) => {
+    const id = name.toLowerCase().replace(/[^a-z0-9]+/g, '_') || `cat_${Date.now()}`;
+    const nextCats = [
+      ...state.categories,
+      {
+        id,
+        label: name,
+        color: '#0F766E',
+        bgLight: '#E6F4F1',
+        defaultSplit: state.settings.defaultSplit,
+        enabled: true,
+      },
+    ];
+    setState((prev) => ({ ...prev, categories: nextCats }));
+    if (dbRoomId && isOnline) {
+      updateRoomConfigInSupabase(dbRoomId, { categories: nextCats });
+    }
+    triggerSnackbar(`Added category "${name}"`, null);
+  };
+
+  const handleResetApp = () => {
+    const fresh = createBlankState();
+    fresh.settings.theme = state.settings.theme;
+    setState(fresh);
+    setScreen('home');
+  };
+
+  const renderActiveScreen = () => {
+    if (isSupabaseConfigured) {
+      if (authLoading) {
+        return (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 12 }}>
+            <div className="skeleton" style={{ height: 120 }} />
+            <div className="skeleton" style={{ height: 80 }} />
+          </div>
+        );
+      }
+      if (!userId) {
+        return (
+          <AuthRoomGate
+            mode="auth"
+            onCreateRoom={handleCreateDbRoom}
+            onJoinRoom={handleJoinDbRoom}
+          />
+        );
+      }
+      if (!dbRoomId) {
+        return (
+          <AuthRoomGate
+            mode="room"
+            userEmail={userEmail}
+            onCreateRoom={handleCreateDbRoom}
+            onJoinRoom={handleJoinDbRoom}
+          />
+        );
+      }
+    } else if (!state.isOnboarded) {
+      return <RoomSetupScreen onComplete={handleCompleteLocalOnboarding} />;
+    }
+
+    switch (screen) {
+      case 'home':
+        return (
+          <HomeScreen
+            state={state}
+            metrics={metrics}
+            canInstallPwa
+            onOpenInstallGuide={() => setInstallSheetOpen(true)}
+            onShiftMonth={(delta) =>
+              setState((prev) => ({ ...prev, month: shiftMonthKey(prev.month, delta) }))
+            }
+            onNavigate={handleNavigate}
+            onOpenAdd={() => {
+              setEditingExpense(null);
+              setAddSheetOpen(true);
+            }}
+            onEditExpense={(exp) => {
+              setEditingExpense(exp);
+              setAddSheetOpen(true);
+            }}
+            onSelectActiveMember={(id) =>
+              setState((prev) => ({ ...prev, activeMemberId: id }))
+            }
+          />
+        );
+      case 'expenses':
+        return (
+          <ExpensesScreen
+            key={expenseCategoryFilter}
+            state={state}
+            initialCategoryFilter={expenseCategoryFilter}
+            onEditExpense={(exp) => {
+              setEditingExpense(exp);
+              setAddSheetOpen(true);
+            }}
+            onDeleteExpense={handleDeleteExpense}
+            onOpenAdd={() => {
+              setEditingExpense(null);
+              setAddSheetOpen(true);
+            }}
+          />
+        );
+      case 'menu':
+        return (
+          <MenuScreen
+            state={state}
+            metrics={metrics}
+            onUpdateDish={handleUpdateDish}
+            onAdjustMealCount={handleAdjustMealCount}
+            onAddGuestMeal={handleAddGuestMeal}
+          />
+        );
+      case 'more':
+        return (
+          <MoreScreen
+            state={state}
+            metrics={metrics}
+            onNavigate={handleNavigate}
+          />
+        );
+      case 'members':
+        return (
+          <MembersScreen
+            state={state}
+            metrics={metrics}
+            onBack={() => setScreen('more')}
+            onSelectActiveMember={(id) =>
+              setState((prev) => ({ ...prev, activeMemberId: id }))
+            }
+            onAddMember={handleAddMember}
+            onUpdateMember={handleUpdateMember}
+            onRemoveMember={handleRemoveMember}
+          />
+        );
+      case 'settlement':
+        return (
+          <SettlementScreen
+            state={state}
+            metrics={metrics}
+            onBack={() => setScreen('more')}
+            onToggleTransferPaid={handleToggleTransferPaid}
+            onCloseMonth={handleCloseMonth}
+          />
+        );
+      case 'reports':
+        return (
+          <ReportsScreen
+            state={state}
+            metrics={metrics}
+            onBack={() => setScreen('more')}
+            onNotify={(msg) => triggerSnackbar(msg, null)}
+          />
+        );
+      case 'settings':
+        return (
+          <SettingsScreen
+            state={state}
+            offlineQueueCount={offlineQueueCount}
+            onBack={() => setScreen('more')}
+            onOpenInstallGuide={() => setInstallSheetOpen(true)}
+            onUpdateRoomName={(name) => {
+              setState((prev) => ({ ...prev, room: { ...prev.room, name } }));
+              if (dbRoomId && isOnline) updateRoomConfigInSupabase(dbRoomId, { name });
+            }}
+            onUpdateSettings={handleUpdateSettings}
+            onToggleCategory={handleToggleCategory}
+            onAddCustomCategory={handleAddCustomCategory}
+            onResetApp={handleResetApp}
+            onNotify={(msg) => triggerSnackbar(msg, null)}
+          />
+        );
+    }
+  };
+
+  const showAppChrome = isSupabaseConfigured ? Boolean(userId && dbRoomId) : state.isOnboarded;
+
+  return (
+    <div className="desktop-stage" data-stage-theme={resolvedTheme}>
+      <div className={`desktop-toolbar ${showcaseMode ? 'desktop-toolbar-wide' : ''}`}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
+          <Smartphone size={16} />
+          <span>RoomSplit{state.room.name ? ` • ${state.room.name}` : ''}</span>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button
+            type="button"
+            className="toolbar-pill toolbar-pill-ghost"
+            onClick={() =>
+              handleUpdateSettings({
+                theme: resolvedTheme === 'dark' ? 'light' : 'dark',
+              })
+            }
+            aria-label="Toggle light or dark mode"
+          >
+            {resolvedTheme === 'dark' ? <Sun size={14} /> : <Moon size={14} />}
+            {resolvedTheme === 'dark' ? 'Light' : 'Dark'}
+          </button>
+          {showAppChrome && (
+            <button
+              type="button"
+              className="toolbar-pill"
+              onClick={() => setShowcaseMode((v) => !v)}
+            >
+              <LayoutGrid size={14} />
+              {showcaseMode ? 'Interactive App' : 'All Screens'}
+            </button>
+          )}
+        </div>
+      </div>
+
+      {showcaseMode && showAppChrome ? (
+        <ShowcaseGallery state={state} />
+      ) : (
+        <div className="phone-shell" data-theme={resolvedTheme}>
+          <div className="safe-top-bar">
+            <span>{state.room.name || 'RoomSplit'}</span>
+            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+              {!isOnline && <WifiOff size={13} color="var(--pending-text)" />}
+              {formatMonthLabel(state.month)}
+            </span>
+          </div>
+
+          <main className="screen-scroll">{renderActiveScreen()}</main>
+
+          {showAppChrome && (
+            <BottomTabBar
+              activeScreen={screen}
+              onNavigate={(s) => handleNavigate(s)}
+              onOpenAdd={() => {
+                setEditingExpense(null);
+                setAddSheetOpen(true);
+              }}
+            />
+          )}
+
+          {showAppChrome && (
+            <AddExpenseSheet
+              open={addSheetOpen}
+              onClose={() => {
+                setAddSheetOpen(false);
+                setEditingExpense(null);
+              }}
+              editingExpense={editingExpense}
+              members={state.members}
+              categories={state.categories}
+              activeMemberId={state.activeMemberId}
+              defaultDate={getTodayIso()}
+              defaultSplit={state.settings.defaultSplit}
+              currency={state.settings.currency}
+              effectiveMeals={effectiveMeals}
+              monthClosed={state.closedMonths.includes(state.month)}
+              monthLabel={formatMonthLabel(state.month)}
+              onSave={handleSaveExpense}
+            />
+          )}
+
+          <InstallGuideSheet
+            open={installSheetOpen}
+            onClose={() => setInstallSheetOpen(false)}
+            deferredPrompt={deferredInstallPrompt}
+            onInstalled={() => setDeferredInstallPrompt(null)}
+          />
+
+          {snackbar && (
+            <Snackbar
+              id={snackbar.id}
+              message={snackbar.message}
+              canUndo={Boolean(snackbar.prevSnapshot)}
+              onUndo={handleUndo}
+              onDismiss={() => setSnackbar(null)}
+            />
+          )}
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default App;

@@ -1,0 +1,98 @@
+:root {
+  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+
+  /* Core Light Theme */
+  --bg: #F6F7F5;
+  --surface: #FFFFFF;
+  --surface-subtle: #EDF1EE;
+  --surface-elevated: #FFFFFF;
+  --border: #DEE5E0;
+  --border-strong: #C6D1CA;
+
+  --text-primary: #111816;
+  --text-secondary: #4B5B56;
+  --text-muted: #5A6B66;
+
+  /* Brand & Semantic */
+  --primary: #0F766E;
+  --primary-hover: #115E59;
+  --primary-soft: #E3F3F0;
+  --primary-text: #0F766E;
+  --on-primary: #FFFFFF;
+
+  --get-text: #15803D;
+  --get-bg: #DCFCE7;
+  --get-border: #86EFAC;
+
+  --owe-text: #C81E3A;
+  --owe-bg: #FFE4E6;
+  --owe-border: #FDA4AF;
+
+  --pending-text: #9A3412;
+  --pending-bg: #FEF3C7;
+  --pending-border: #FCD34D;
+
+  --shadow-sm: 0 1px 3px rgba(17, 24, 22, 0.05), 0 1px 2px rgba(17, 24, 22, 0.04);
+  --shadow-md: 0 8px 24px rgba(17, 24, 22, 0.07), 0 2px 6px rgba(17, 24, 22, 0.04);
+  --shadow-sheet: 0 -10px 36px rgba(17, 24, 22, 0.16);
+
+  --radius-card: 16px;
+  --radius-sheet: 24px;
+  --radius-pill: 9999px;
+
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+
+  --transition: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --backdrop: rgba(15, 21, 20, 0.48);
+}
+
+[data-theme='dark'] {
+  --bg: #0F1514;
+  --surface: #17211F;
+  --surface-subtle: #1F2D2A;
+  --surface-elevated: #1D2926;
+  --border: #273834;
+  --border-strong: #374E49;
+
+  --text-primary: #F1F5F4;
+  --text-secondary: #A9BCB6;
+  --text-muted: #8CA19B;
+
+  --primary: #0F766E;
+  --primary-hover: #0D9488;
+  --primary-soft: #133935;
+  --primary-text: #5EEAD4;
+  --on-primary: #FFFFFF;
+
+  --get-text: #4ADE80;
+  --get-bg: #11301E;
+  --get-border: #1E5634;
+
+  --owe-text: #FB7185;
+  --owe-bg: #3A1620;
+  --owe-border: #6B2335;
+
+  --pending-text: #FCD34D;
+  --pending-bg: #36270B;
+  --pending-border: #664914;
+
+  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
+  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.35);
+  --shadow-sheet: 0 -12px 40px rgba(0, 0, 0, 0.55);
+  --backdrop: rgba(5, 8, 8, 0.68);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --transition: 0ms linear;
+  }
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

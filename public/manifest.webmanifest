@@ -1,0 +1,19 @@
+{
+  "name": "RoomSplit — Room 503",
+  "short_name": "RoomSplit",
+  "description": "Split flatmate expenses, track daily presence and meals, and settle up in seconds.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F6F7F5",
+  "theme_color": "#0F766E",
+  "categories": ["finance", "utilities", "lifestyle"],
+  "icons": [
+    {
+      "src": "/icon.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "any maskable"
+    }
+  ]
+}
