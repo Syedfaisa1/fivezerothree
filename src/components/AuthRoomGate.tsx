@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { KeyRound, Plus } from 'lucide-react';
+import { KeyRound, LogOut, Plus } from 'lucide-react';
 import { LocalAccount } from '../lib/localAuth';
 import { Member } from '../types';
 import { AuthPages, AuthView } from './AuthPages';
@@ -11,6 +11,7 @@ interface AuthRoomGateProps {
   userEmail?: string;
   onLocalAuthenticated: (user: LocalAccount) => void;
   onPasswordUpdated?: () => void;
+  onLogout?: () => void;
   onCreateRoom: (roomName: string, members: Member[]) => Promise<string | null>;
   onJoinRoom: (inviteCode: string, memberName: string, upiId: string) => Promise<string | null>;
 }
@@ -21,6 +22,7 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
   userEmail,
   onLocalAuthenticated,
   onPasswordUpdated,
+  onLogout,
   onCreateRoom,
   onJoinRoom,
 }) => {
@@ -44,8 +46,31 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       {userEmail && (
-        <div className="t-caption" style={{ textAlign: 'center' }}>
-          Signed in as <strong>{userEmail}</strong>
+        <div
+          style={{
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 8,
+            padding: '8px 12px',
+            borderRadius: 12,
+            background: 'var(--surface)',
+            border: '1px solid var(--border)',
+          }}
+        >
+          <span className="t-caption" style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+            Signed in as <strong>{userEmail}</strong>
+          </span>
+          {onLogout && (
+            <button
+              type="button"
+              onClick={onLogout}
+              className="btn-sm-pill btn-secondary"
+              style={{ minHeight: 34, fontSize: 12, color: 'var(--owe-text)', flexShrink: 0 }}
+            >
+              <LogOut size={13} /> Log out
+            </button>
+          )}
         </div>
       )}
 

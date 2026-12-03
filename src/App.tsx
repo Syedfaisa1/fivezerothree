@@ -694,6 +694,7 @@ export const App: React.FC = () => {
             mode="room"
             userEmail={activeEmail}
             onLocalAuthenticated={(user) => setLocalUser(user)}
+            onLogout={handleLogout}
             onCreateRoom={handleCreateDbRoom}
             onJoinRoom={handleJoinDbRoom}
           />
