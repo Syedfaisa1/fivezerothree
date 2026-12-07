@@ -371,8 +371,8 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
       >
         {qrMember && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {/* Two Pills: only show QR code after the admin taps a pill */}
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+            {/* Two Pills side-by-side: only show QR code after the admin taps a pill */}
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
               <button
                 type="button"
                 className="btn-sm-pill"
