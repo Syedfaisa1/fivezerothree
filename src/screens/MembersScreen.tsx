@@ -4,7 +4,6 @@ import {
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
-  Copy,
   Pencil,
   Plus,
   QrCode,
@@ -41,7 +40,6 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
   onUpdateMember,
   onRemoveMember,
   onRegenerateQr,
-  onNotify,
 }) => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
@@ -412,34 +410,21 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                   Ask {qrMember.name} to scan this QR to open &amp; download RoomSplit on their phone.
                 </div>
                 <QrCodeBox value={installLink} size={175} label="Download RoomSplit App QR" />
-                <div style={{ display: 'flex', gap: 8 }}>
-                  <button
-                    type="button"
-                    className="btn-pill btn-secondary"
-                    style={{ flex: 1 }}
-                    onClick={() => {
-                      navigator.clipboard?.writeText(installLink).catch(() => undefined);
-                      onNotify('Copied app download link');
-                    }}
-                  >
-                    <Copy size={16} /> Copy App Link
-                  </button>
-                  <button
-                    type="button"
-                    className="btn-pill btn-primary"
-                    style={{ flex: 1 }}
-                    onClick={() => {
-                      const msg = `Install RoomSplit on your phone first:\n${installLink}`;
-                      window.open(
-                        `https://wa.me/?text=${encodeURIComponent(msg)}`,
-                        '_blank',
-                        'noopener,noreferrer'
-                      );
-                    }}
-                  >
-                    <Share2 size={16} /> WhatsApp
-                  </button>
-                </div>
+                <button
+                  type="button"
+                  className="btn-pill btn-primary"
+                  style={{ width: '100%' }}
+                  onClick={() => {
+                    const msg = `Install RoomSplit on your phone first:\n${installLink}`;
+                    window.open(
+                      `https://wa.me/?text=${encodeURIComponent(msg)}`,
+                      '_blank',
+                      'noopener,noreferrer'
+                    );
+                  }}
+                >
+                  <Share2 size={16} /> WhatsApp
+                </button>
               </>
             )}
 
@@ -471,34 +456,21 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                   </div>
                   <QrCodeBox value={qrLink} size={175} label={`Invite QR for ${qrMember.name}`} />
 
-                  <div style={{ display: 'flex', gap: 8 }}>
-                    <button
-                      type="button"
-                      className="btn-pill btn-secondary"
-                      style={{ flex: 1 }}
-                      onClick={() => {
-                        navigator.clipboard?.writeText(qrLink).catch(() => undefined);
-                        onNotify(`Copied invite link for ${qrMember.name}`);
-                      }}
-                    >
-                      <Copy size={16} /> Copy Link
-                    </button>
-                    <button
-                      type="button"
-                      className="btn-pill btn-primary"
-                      style={{ flex: 1 }}
-                      onClick={() => {
-                        const msg = `Join *${state.room.name}* on RoomSplit as *${qrMember.name}*:\n${qrLink}`;
-                        window.open(
-                          `https://wa.me/?text=${encodeURIComponent(msg)}`,
-                          '_blank',
-                          'noopener,noreferrer'
-                        );
-                      }}
-                    >
-                      <Share2 size={16} /> WhatsApp
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    className="btn-pill btn-primary"
+                    style={{ width: '100%' }}
+                    onClick={() => {
+                      const msg = `Join *${state.room.name}* on RoomSplit as *${qrMember.name}*:\n${qrLink}`;
+                      window.open(
+                        `https://wa.me/?text=${encodeURIComponent(msg)}`,
+                        '_blank',
+                        'noopener,noreferrer'
+                      );
+                    }}
+                  >
+                    <Share2 size={16} /> WhatsApp
+                  </button>
                 </>
               )
             )}
