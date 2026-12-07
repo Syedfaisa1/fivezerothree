@@ -177,3 +177,5 @@ create policy "members_update_self_or_admin" on public.members
   for update using (
     user_id = auth.uid() or public.is_room_admin(room_id)
   );
+
+notify pgrst, 'reload schema';

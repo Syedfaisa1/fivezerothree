@@ -46,6 +46,7 @@ import { AuthRoomGate } from './components/AuthRoomGate';
 import { BottomTabBar } from './components/BottomTabBar';
 import { BeforeInstallPromptEvent, InstallGuideSheet } from './components/InstallGuideSheet';
 import { MfaGateScreen } from './components/MfaGateScreen';
+import { QrInviteLanding } from './components/QrInviteLanding';
 import { RoomSetupScreen } from './components/RoomSetupScreen';
 import { ShowcaseGallery } from './components/ShowcaseGallery';
 import { Snackbar } from './components/Snackbar';
@@ -60,6 +61,7 @@ import { SettlementScreen } from './screens/SettlementScreen';
 
 const STORAGE_KEY = 'roomsplit-dynamic-v1';
 const PENDING_CLAIM_KEY = 'roomsplit-pending-claim';
+const INVITE_ACCEPTED_KEY = 'roomsplit-invite-accepted';
 
 function loadInitialState(): RoomSplitState {
   try {
@@ -127,6 +129,13 @@ export const App: React.FC = () => {
   const [dbRoomId, setDbRoomId] = useState<string | null>(null);
   const [mfaChallengeFactorId, setMfaChallengeFactorId] = useState<string | null>(null);
   const [pendingClaimToken, setPendingClaimToken] = useState<string | null>(readInitialClaimToken);
+  const [inviteStepAccepted, setInviteStepAccepted] = useState<boolean>(() => {
+    try {
+      return sessionStorage.getItem(INVITE_ACCEPTED_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
 
   const [snackbar, setSnackbar] = useState<{
     id: number;
@@ -155,8 +164,10 @@ export const App: React.FC = () => {
 
   const clearPendingClaim = useCallback(() => {
     setPendingClaimToken(null);
+    setInviteStepAccepted(false);
     try {
       sessionStorage.removeItem(PENDING_CLAIM_KEY);
+      sessionStorage.removeItem(INVITE_ACCEPTED_KEY);
     } catch {
       // Ignore
     }
@@ -194,7 +205,16 @@ export const App: React.FC = () => {
         }
       }
 
-      if (claimToken) {
+      let accepted = inviteStepAccepted;
+      if (!accepted) {
+        try {
+          accepted = sessionStorage.getItem(INVITE_ACCEPTED_KEY) === '1';
+        } catch {
+          accepted = false;
+        }
+      }
+
+      if (claimToken && accepted) {
         const res = await claimMemberByTokenInSupabase(claimToken);
         clearPendingClaim();
         if (res.roomId) {
@@ -215,7 +235,7 @@ export const App: React.FC = () => {
         if (loaded) setState(loaded);
       }
     },
-    [pendingClaimToken, clearPendingClaim, triggerSnackbar]
+    [pendingClaimToken, inviteStepAccepted, clearPendingClaim, triggerSnackbar]
   );
 
   useEffect(() => {
@@ -786,6 +806,28 @@ export const App: React.FC = () => {
           <div className="skeleton" style={{ height: 140 }} />
           <div className="skeleton" style={{ height: 90 }} />
         </div>
+      );
+    }
+
+    if (pendingClaimToken && !inviteStepAccepted) {
+      return (
+        <QrInviteLanding
+          isAuthenticated={isAuthenticated}
+          onDownloadApp={() => setInstallSheetOpen(true)}
+          onProceedToJoin={async () => {
+            setInviteStepAccepted(true);
+            try {
+              sessionStorage.setItem(INVITE_ACCEPTED_KEY, '1');
+            } catch {
+              // Ignore
+            }
+            if (isAuthenticated && userId) {
+              const err = await handleClaimByToken(pendingClaimToken);
+              if (err) triggerSnackbar(err, null);
+            }
+          }}
+          onDismissInvite={clearPendingClaim}
+        />
       );
     }
 

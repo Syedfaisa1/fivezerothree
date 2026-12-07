@@ -144,7 +144,7 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
             setError('');
           }}
         >
-          <QrCode size={15} /> Scan QR / Join
+          <QrCode size={15} /> Join via QR
         </button>
       </div>
 
