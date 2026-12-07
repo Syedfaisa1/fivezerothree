@@ -44,6 +44,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [qrMemberId, setQrMemberId] = useState<MemberId | null>(null);
+  const [qrTab, setQrTab] = useState<'download' | 'room'>('download');
   const [nameInput, setNameInput] = useState('');
   const [upiInput, setUpiInput] = useState('');
   const [regenBusy, setRegenBusy] = useState(false);
@@ -79,6 +80,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
   };
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const installLink = origin ? `${origin}/?install=1` : '';
   const qrLink = qrMember?.claimToken && origin
     ? `${origin}/?claim=${encodeURIComponent(qrMember.claimToken)}`
     : '';
@@ -235,7 +237,10 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                   {isAdmin && m.role !== 'admin' && (
                     <button
                       type="button"
-                      onClick={() => setQrMemberId(m.id)}
+                      onClick={() => {
+                        setQrTab('download');
+                        setQrMemberId(m.id);
+                      }}
                       aria-label={`QR access for ${m.name}`}
                       style={{
                         minHeight: 34,
@@ -364,7 +369,63 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
       >
         {qrMember && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {qrMember.claimed ? (
+            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
+              <button
+                type="button"
+                className="btn-sm-pill"
+                onClick={() => setQrTab('download')}
+                aria-pressed={qrTab === 'download'}
+                style={{
+                  width: '100%',
+                  minHeight: 42,
+                  background: qrTab === 'download' ? '#FFD447' : 'var(--surface-subtle)',
+                  color: qrTab === 'download' ? '#141416' : 'var(--text-primary)',
+                  border: qrTab === 'download' ? '2px solid #141416' : '1px solid var(--border)',
+                }}
+              >
+                <QrCode size={15} /> Download App
+              </button>
+
+              <button
+                type="button"
+                className="btn-sm-pill"
+                onClick={() => setQrTab('room')}
+                aria-pressed={qrTab === 'room'}
+                style={{
+                  width: '100%',
+                  minHeight: 42,
+                  background: qrTab === 'room' ? '#141416' : 'var(--surface-subtle)',
+                  color: qrTab === 'room' ? '#FFFFFF' : 'var(--text-primary)',
+                  border: qrTab === 'room' ? '2px solid #141416' : '1px solid var(--border)',
+                }}
+              >
+                <QrCode size={15} /> Join Room
+              </button>
+            </div>
+
+            {qrTab === 'download' ? (
+              <>
+                <div className="t-caption" style={{ textAlign: 'center' }}>
+                  Ask {qrMember.name} to scan this QR to open &amp; download RoomSplit on their phone.
+                </div>
+                <QrCodeBox value={installLink} size={175} label="Download RoomSplit App QR" />
+                <button
+                  type="button"
+                  className="btn-pill btn-primary"
+                  style={{ width: '100%' }}
+                  onClick={() => {
+                    const msg = `Install RoomSplit on your phone first:\n${installLink}`;
+                    window.open(
+                      `https://wa.me/?text=${encodeURIComponent(msg)}`,
+                      '_blank',
+                      'noopener,noreferrer'
+                    );
+                  }}
+                >
+                  <Share2 size={16} /> WhatsApp
+                </button>
+              </>
+            ) : qrMember.claimed ? (
               <div className="bento-mint" style={{ borderRadius: 18, textAlign: 'center' }}>
                 <ShieldCheck size={28} style={{ margin: '0 auto 6px' }} />
                 <div style={{ fontWeight: 800, fontSize: 15 }}>
@@ -406,24 +467,26 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
               </>
             )}
 
-            <button
-              type="button"
-              className="btn-pill btn-secondary"
-              disabled={regenBusy}
-              style={{ color: 'var(--owe-text)' }}
-              onClick={async () => {
-                setRegenBusy(true);
-                await onRegenerateQr(qrMember.id);
-                setRegenBusy(false);
-              }}
-            >
-              <RefreshCw size={16} />{' '}
-              {regenBusy
-                ? 'Generating...'
-                : qrMember.claimed
-                ? 'Revoke Access & Generate New QR'
-                : 'Regenerate New QR'}
-            </button>
+            {qrTab === 'room' && (
+              <button
+                type="button"
+                className="btn-pill btn-secondary"
+                disabled={regenBusy}
+                style={{ color: 'var(--owe-text)' }}
+                onClick={async () => {
+                  setRegenBusy(true);
+                  await onRegenerateQr(qrMember.id);
+                  setRegenBusy(false);
+                }}
+              >
+                <RefreshCw size={16} />{' '}
+                {regenBusy
+                  ? 'Generating...'
+                  : qrMember.claimed
+                  ? 'Revoke Access & Generate New QR'
+                  : 'Regenerate New QR'}
+              </button>
+            )}
           </div>
         )}
       </BottomSheet>
