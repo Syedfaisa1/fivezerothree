@@ -356,7 +356,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             </label>
 
             <button type="submit" className="btn-pill btn-primary" disabled={busy}>
-              <LogIn size={18} /> {busy ? 'Signing in...' : 'Sign In'}
+              <LogIn size={18} /> {busy ? 'Logging in...' : 'Log In'}
             </button>
           </form>
 
@@ -377,7 +377,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             onClick={() => switchView('magic')}
             style={{ width: '100%' }}
           >
-            <Mail size={15} /> Sign in with Email Magic Link
+            <Mail size={15} /> Log in with Email Magic Link
           </button>
 
           <div style={{ textAlign: 'center', paddingTop: 4 }}>
@@ -477,7 +477,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               onClick={() => switchView('login')}
               style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--accent-orange)' }}
             >
-              Sign in
+              Log in
             </button>
           </div>
         </section>
@@ -498,7 +498,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               fontWeight: 700,
             }}
           >
-            <ArrowLeft size={16} /> Back to Sign In
+            <ArrowLeft size={16} /> Back to Log In
           </button>
 
           <form onSubmit={handleForgotSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -546,7 +546,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               fontWeight: 700,
             }}
           >
-            <ArrowLeft size={16} /> Back to Password Sign In
+            <ArrowLeft size={16} /> Back to Password Log In
           </button>
 
           <form onSubmit={handleMagicLinkSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
@@ -611,7 +611,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             className="btn-sm-pill btn-secondary"
             onClick={() => switchView('login')}
           >
-            Back to Sign In
+            Back to Log In
           </button>
         </section>
       )}
