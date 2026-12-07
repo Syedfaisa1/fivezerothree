@@ -386,7 +386,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                   border: qrTab === 'download' ? '2px solid #141416' : '1px solid var(--border)',
                 }}
               >
-                <QrCode size={15} /> 1. Download App QR Code
+                <QrCode size={15} /> Download App
               </button>
 
               <button
@@ -402,7 +402,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                   border: qrTab === 'room' ? '2px solid #141416' : '1px solid var(--border)',
                 }}
               >
-                <QrCode size={15} /> 2. Join {qrMember.name}&apos;s Room QR
+                <QrCode size={15} /> Join Room
               </button>
             </div>
 
