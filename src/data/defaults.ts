@@ -68,6 +68,10 @@ export function createMemberObject(
       .toLowerCase()
       .replace(/[^a-z0-9]+/g, '-')
       .replace(/^-|-$/g, '') || `member-${index + 1}`;
+  const token =
+    typeof crypto !== 'undefined' && crypto.randomUUID
+      ? crypto.randomUUID().replace(/-/g, '')
+      : `${Date.now().toString(36)}${Math.random().toString(36).slice(2, 10)}`;
   return {
     id: `${slug}-${index + 1}`,
     name: clean,
@@ -76,6 +80,8 @@ export function createMemberObject(
     badgeTextColor: '#FFFFFF',
     upiId: upiId.trim(),
     role,
+    claimed: role === 'admin',
+    claimToken: role === 'admin' ? null : token,
   };
 }
 

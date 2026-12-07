@@ -76,6 +76,32 @@ export async function joinRoomInSupabase(
   return { roomId: data as string };
 }
 
+export async function claimMemberByTokenInSupabase(
+  claimToken: string
+): Promise<{ roomId?: string; error?: string }> {
+  if (!supabase) return { error: 'Supabase not configured' };
+
+  const { data, error } = await supabase.rpc('claim_member_by_token', {
+    p_claim_token: claimToken.trim(),
+  });
+
+  if (error) return { error: error.message };
+  return { roomId: data as string };
+}
+
+export async function regenerateMemberClaimInSupabase(
+  memberId: string
+): Promise<{ token?: string; error?: string }> {
+  if (!supabase) return { error: 'Supabase not configured' };
+
+  const { data, error } = await supabase.rpc('regenerate_member_claim', {
+    p_member_id: memberId,
+  });
+
+  if (error) return { error: error.message };
+  return { token: data as string };
+}
+
 export async function ensureMonthId(roomId: string, monthKey: string): Promise<string | null> {
   if (!supabase) return null;
   const { data: existing } = await supabase
@@ -127,6 +153,8 @@ export async function fetchRoomStateFromSupabase(
     badgeTextColor: '#FFFFFF',
     upiId: (row.upi_id as string) || '',
     role: (row.role as 'admin' | 'member') || 'member',
+    claimed: Boolean(row.user_id),
+    claimToken: (row.claim_token as string) || null,
   }));
 
   const myMember = (membersRes.data || []).find((m) => m.user_id === currentUserId);
@@ -333,6 +361,7 @@ export async function addMemberInSupabase(roomId: string, member: Member) {
     color: member.color,
     upi_id: member.upiId,
     role: member.role,
+    claim_token: member.claimToken || null,
   });
 }
 

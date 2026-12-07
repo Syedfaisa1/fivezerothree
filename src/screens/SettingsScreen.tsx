@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
   Cloud,
@@ -12,13 +12,22 @@ import {
   Moon,
   Plus,
   RotateCcw,
+  ShieldCheck,
   SlidersHorizontal,
   Sun,
   Tag,
   User,
 } from 'lucide-react';
 import { localResetPassword } from '../lib/localAuth';
-import { isSupabaseConfigured, updateUserPassword } from '../lib/supabase';
+import {
+  enrollTotpFactor,
+  getMfaStatus,
+  isSupabaseConfigured,
+  TotpFactorSummary,
+  unenrollTotpFactor,
+  updateUserPassword,
+  verifyTotpCode,
+} from '../lib/supabase';
 import {
   AppSettings,
   CategoryId,
@@ -70,6 +79,23 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const [confirmPw, setConfirmPw] = useState('');
   const [pwError, setPwError] = useState('');
 
+  // Authenticator App (TOTP 2FA) state
+  const [mfaFactors, setMfaFactors] = useState<TotpFactorSummary[]>([]);
+  const [mfaSheetOpen, setMfaSheetOpen] = useState(false);
+  const [enrollData, setEnrollData] = useState<{
+    factorId: string;
+    qrCode: string;
+    secret: string;
+  } | null>(null);
+  const [totpCode, setTotpCode] = useState('');
+  const [mfaError, setMfaError] = useState('');
+  const [mfaBusy, setMfaBusy] = useState(false);
+
+  useEffect(() => {
+    if (!isSupabaseConfigured) return;
+    getMfaStatus().then((res) => setMfaFactors(res.verifiedFactors));
+  }, []);
+
   const handleCopyInvite = () => {
     navigator.clipboard?.writeText(state.room.inviteCode).catch(() => undefined);
     onNotify(`Copied room code ${state.room.inviteCode}`);
@@ -105,6 +131,63 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
     onNotify('Password updated');
   };
 
+  const handleStartMfaEnroll = async () => {
+    setMfaError('');
+    setTotpCode('');
+    setMfaSheetOpen(true);
+    if (!isSupabaseConfigured) return;
+    setMfaBusy(true);
+    const res = await enrollTotpFactor();
+    setMfaBusy(false);
+    if ('error' in res && res.error) {
+      setMfaError(res.error.message);
+    } else if ('factorId' in res && res.factorId) {
+      setEnrollData({
+        factorId: res.factorId,
+        qrCode: res.qrCode,
+        secret: res.secret,
+      });
+    }
+  };
+
+  const handleVerifyEnroll = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!enrollData) return;
+    const cleaned = totpCode.replace(/\s+/g, '');
+    if (cleaned.length !== 6) {
+      setMfaError('Enter the 6-digit code from Google Authenticator.');
+      return;
+    }
+    setMfaBusy(true);
+    setMfaError('');
+    const { error } = await verifyTotpCode(enrollData.factorId, cleaned);
+    setMfaBusy(false);
+    if (error) {
+      setMfaError(error.message);
+      return;
+    }
+    const status = await getMfaStatus();
+    setMfaFactors(status.verifiedFactors);
+    setMfaSheetOpen(false);
+    setEnrollData(null);
+    setTotpCode('');
+    onNotify('Authenticator App 2FA enabled!');
+  };
+
+  const handleDisableMfa = async (factorId: string) => {
+    setMfaBusy(true);
+    const { error } = await unenrollTotpFactor(factorId);
+    setMfaBusy(false);
+    if (error) {
+      onNotify(error.message);
+      return;
+    }
+    setMfaFactors([]);
+    onNotify('Authenticator App 2FA disabled');
+  };
+
+  const hasMfa = mfaFactors.length > 0;
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <header className="sub-header">
@@ -116,7 +199,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <h1 className="t-title" style={{ margin: 0 }}>
               Settings
             </h1>
-            <div className="t-caption">Account, flat details &amp; preferences</div>
+            <div className="t-caption">Account, security &amp; flat preferences</div>
           </div>
         </div>
       </header>
@@ -131,7 +214,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 height: 38,
                 borderRadius: 999,
                 background: 'var(--primary-soft)',
-                color: 'var(--primary-text)',
+                color: '#141416',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -157,7 +240,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               setPwSheetOpen(true);
             }}
           >
-            <Lock size={15} /> Change password
+            <Lock size={15} /> Password
           </button>
           <button
             type="button"
@@ -168,6 +251,47 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <LogOut size={15} /> Log out
           </button>
         </div>
+      </section>
+
+      {/* Security: Authenticator App (TOTP 2FA) */}
+      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <ShieldCheck size={18} color={hasMfa ? 'var(--get-text)' : 'var(--text-primary)'} />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 15 }}>Authenticator App (2FA)</div>
+              <div className="t-caption">
+                {hasMfa
+                  ? 'Protected with Google Authenticator / Authy'
+                  : 'Free 6-digit code lock on sign-in'}
+              </div>
+            </div>
+          </div>
+          <span className={`status-badge ${hasMfa ? 'badge-get' : 'badge-pending'}`}>
+            {hasMfa ? 'ON' : 'OFF'}
+          </span>
+        </div>
+
+        {hasMfa ? (
+          <button
+            type="button"
+            className="btn-sm-pill btn-secondary"
+            disabled={mfaBusy}
+            style={{ color: 'var(--owe-text)', width: '100%' }}
+            onClick={() => handleDisableMfa(mfaFactors[0].id)}
+          >
+            Disable Authenticator App
+          </button>
+        ) : (
+          <button
+            type="button"
+            className="btn-pill"
+            onClick={handleStartMfaEnroll}
+            style={{ width: '100%', background: '#C7B9FF', color: '#141416' }}
+          >
+            <ShieldCheck size={17} /> Enable Authenticator App (Free)
+          </button>
+        )}
       </section>
 
       {/* Install on Mobile */}
@@ -184,8 +308,8 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
-            <KeyRound size={17} color="var(--primary-text)" />
-            Room invite code
+            <KeyRound size={17} />
+            Room code
           </span>
           <button
             type="button"
@@ -194,9 +318,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
               minHeight: 34,
               padding: '4px 10px',
               borderRadius: 999,
-              background: 'var(--primary-soft)',
-              color: 'var(--primary-text)',
-              fontWeight: 700,
+              background: '#A7F3B5',
+              color: '#141416',
+              fontWeight: 800,
               fontSize: 12.5,
               display: 'inline-flex',
               alignItems: 'center',
@@ -246,7 +370,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           }}
         >
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-            <Cloud size={15} color="var(--primary-text)" />
+            <Cloud size={15} />
             {isSupabaseConfigured ? 'Supabase Realtime connected' : 'Local offline storage active'}
           </span>
           <span className="t-caption">{offlineQueueCount} queued</span>
@@ -271,10 +395,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   padding: '4px 10px',
                   borderRadius: 999,
                   fontSize: 12,
-                  fontWeight: 600,
+                  fontWeight: 700,
                   textTransform: 'capitalize',
                   background: settings.theme === t ? 'var(--primary)' : 'var(--surface-subtle)',
-                  color: settings.theme === t ? '#FFFFFF' : 'var(--text-primary)',
+                  color: settings.theme === t ? 'var(--on-primary)' : 'var(--text-primary)',
                 }}
               >
                 {t}
@@ -365,7 +489,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       {/* Categories & Custom Categories */}
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-          <Tag size={16} color="var(--primary-text)" />
+          <Tag size={16} />
           <h2 className="t-section" style={{ margin: 0 }}>
             Categories
           </h2>
@@ -382,10 +506,10 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                 padding: '4px 12px',
                 borderRadius: 999,
                 fontSize: 12.5,
-                fontWeight: 600,
+                fontWeight: 700,
                 background: c.enabled ? c.bgLight : 'var(--surface-subtle)',
-                color: c.enabled ? c.color : 'var(--text-secondary)',
-                border: c.enabled ? `1px solid ${c.color}` : '1px solid var(--border)',
+                color: c.enabled ? '#141416' : 'var(--text-secondary)',
+                border: c.enabled ? '1.5px solid #141416' : '1px solid var(--border)',
               }}
             >
               {c.label}
@@ -477,6 +601,108 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             Update Password
           </button>
         </form>
+      </BottomSheet>
+
+      {/* Enroll Authenticator App (TOTP 2FA) Sheet */}
+      <BottomSheet
+        open={mfaSheetOpen}
+        onClose={() => {
+          setMfaSheetOpen(false);
+          setEnrollData(null);
+        }}
+        title="Setup Authenticator App"
+        subtitle="Scan with Google Authenticator, Authy, or 1Password"
+      >
+        {!isSupabaseConfigured ? (
+          <div className="t-body" style={{ color: 'var(--text-secondary)' }}>
+            Connect Supabase in `.env` to enable live TOTP Authenticator App verification.
+          </div>
+        ) : mfaError && !enrollData ? (
+          <div className="status-badge badge-owe" style={{ whiteSpace: 'normal', padding: 10 }}>
+            {mfaError}
+          </div>
+        ) : !enrollData ? (
+          <div className="skeleton" style={{ height: 220 }} />
+        ) : (
+          <form onSubmit={handleVerifyEnroll} style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            <div
+              style={{
+                background: '#FFFFFF',
+                padding: 12,
+                borderRadius: 18,
+                border: '1.5px solid var(--border)',
+                margin: '0 auto',
+              }}
+            >
+              <img
+                src={enrollData.qrCode}
+                alt="Authenticator TOTP QR code"
+                width={180}
+                height={180}
+                style={{ display: 'block' }}
+              />
+            </div>
+
+            <div
+              style={{
+                padding: '8px 12px',
+                borderRadius: 12,
+                background: 'var(--surface-subtle)',
+                fontSize: 12,
+                display: 'flex',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 8,
+              }}
+            >
+              <span style={{ overflow: 'hidden', textOverflow: 'ellipsis' }}>
+                Secret: <strong>{enrollData.secret}</strong>
+              </span>
+              <button
+                type="button"
+                onClick={() => {
+                  navigator.clipboard?.writeText(enrollData.secret).catch(() => undefined);
+                  onNotify('Copied authenticator secret');
+                }}
+                aria-label="Copy authenticator secret"
+              >
+                <Copy size={14} />
+              </button>
+            </div>
+
+            {mfaError && (
+              <div className="status-badge badge-owe" style={{ whiteSpace: 'normal', padding: 10 }}>
+                {mfaError}
+              </div>
+            )}
+
+            <input
+              type="text"
+              inputMode="numeric"
+              maxLength={6}
+              value={totpCode}
+              onChange={(e) => setTotpCode(e.target.value.replace(/[^0-9]/g, ''))}
+              placeholder="Enter 6-digit code"
+              aria-label="Enter 6-digit authenticator code"
+              className="tabular"
+              style={{
+                minHeight: 52,
+                padding: '0 14px',
+                borderRadius: 14,
+                border: '1.5px solid var(--border)',
+                background: 'var(--surface-subtle)',
+                fontSize: 22,
+                fontWeight: 800,
+                textAlign: 'center',
+                letterSpacing: '0.25em',
+              }}
+            />
+
+            <button type="submit" className="btn-pill btn-primary" disabled={mfaBusy}>
+              <ShieldCheck size={17} /> {mfaBusy ? 'Verifying...' : 'Verify & Activate'}
+            </button>
+          </form>
+        )}
       </BottomSheet>
     </div>
   );

@@ -26,7 +26,7 @@ interface SwipeRowProps {
   expense: Expense;
   state: RoomSplitState;
   payer?: Member;
-  monthClosed: boolean;
+  canModify: boolean;
   onDetail: () => void;
   onEdit: () => void;
   onDelete: () => void;
@@ -36,7 +36,7 @@ const SwipeExpenseRow: React.FC<SwipeRowProps> = ({
   expense,
   state,
   payer,
-  monthClosed,
+  canModify,
   onDetail,
   onEdit,
   onDelete,
@@ -47,12 +47,12 @@ const SwipeExpenseRow: React.FC<SwipeRowProps> = ({
   const catMeta = state.categories.find((c) => c.id === expense.category);
 
   const onPointerDown = (e: React.PointerEvent) => {
-    if (monthClosed) return;
+    if (!canModify) return;
     startX.current = e.clientX;
   };
 
   const onPointerMove = (e: React.PointerEvent) => {
-    if (startX.current === null || monthClosed) return;
+    if (startX.current === null || !canModify) return;
     const dx = e.clientX - startX.current;
     if (Math.abs(dx) > 6) {
       setOffsetX(Math.max(-96, Math.min(96, dx)));
@@ -60,9 +60,9 @@ const SwipeExpenseRow: React.FC<SwipeRowProps> = ({
   };
 
   const onPointerEnd = () => {
-    if (offsetX <= -64 && !monthClosed) {
+    if (offsetX <= -64 && canModify) {
       onDelete();
-    } else if (offsetX >= 64 && !monthClosed) {
+    } else if (offsetX >= 64 && canModify) {
       onEdit();
     }
     setOffsetX(0);
@@ -128,7 +128,7 @@ const SwipeExpenseRow: React.FC<SwipeRowProps> = ({
           <div className="tabular" style={{ fontWeight: 700, fontSize: 15 }}>
             {formatMoney(expense.amountPaise, currency)}
           </div>
-          {!monthClosed && (
+          {canModify && (
             <div style={{ display: 'flex', justifyContent: 'flex-end', gap: 2, marginTop: 2 }}>
               <button
                 type="button"
@@ -174,6 +174,10 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
   );
   const currency = state.settings.currency;
   const monthClosed = state.closedMonths.includes(state.month);
+  const activeMember = state.members.find((m) => m.id === state.activeMemberId);
+  const isAdmin = activeMember?.role === 'admin';
+  const canModifyExpense = (exp: Expense) =>
+    !monthClosed && (isAdmin || exp.createdBy === state.activeMemberId);
   const activeExpenses = state.expenses.filter(
     (e) => !e.deletedAt && e.date.startsWith(state.month)
   );
@@ -402,7 +406,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
                 expense={exp}
                 state={state}
                 payer={state.members.find((m) => m.id === exp.paidBy)}
-                monthClosed={monthClosed}
+                canModify={canModifyExpense(exp)}
                 onDetail={() => setDetailExpense(exp)}
                 onEdit={() => onEditExpense(exp)}
                 onDelete={() => onDeleteExpense(exp.id)}
@@ -506,7 +510,7 @@ export const ExpensesScreen: React.FC<ExpensesScreenProps> = ({
               </div>
             )}
 
-            {!monthClosed && (
+            {canModifyExpense(detailExpense) && (
               <div style={{ display: 'flex', gap: 8 }}>
                 <button
                   type="button"

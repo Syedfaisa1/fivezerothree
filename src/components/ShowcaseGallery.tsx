@@ -91,6 +91,8 @@ const ShowcasePhone: React.FC<PhoneFrameProps> = ({
             onAddMember={noop}
             onUpdateMember={noop}
             onRemoveMember={noop}
+            onRegenerateQr={async () => undefined}
+            onNotify={noop}
           />
         );
       case 'settlement':

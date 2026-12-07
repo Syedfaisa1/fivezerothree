@@ -4,8 +4,13 @@ import {
   ArrowLeft,
   ArrowUpRight,
   CheckCircle2,
+  Copy,
   Pencil,
   Plus,
+  QrCode,
+  RefreshCw,
+  Share2,
+  ShieldCheck,
   Trash2,
 } from 'lucide-react';
 import { Member, MemberId, RoomSplitState } from '../types';
@@ -13,6 +18,7 @@ import { MonthMetrics } from '../utils/calculations';
 import { formatMoney, formatMonthLabel } from '../utils/format';
 import { Avatar } from '../components/Avatar';
 import { BottomSheet } from '../components/BottomSheet';
+import { QrCodeBox } from '../components/QrCodeBox';
 
 interface MembersScreenProps {
   state: RoomSplitState;
@@ -22,6 +28,8 @@ interface MembersScreenProps {
   onAddMember: (name: string, upiId: string) => void;
   onUpdateMember: (memberId: MemberId, name: string, upiId: string) => void;
   onRemoveMember: (memberId: MemberId) => void;
+  onRegenerateQr: (memberId: MemberId) => Promise<void>;
+  onNotify: (msg: string) => void;
 }
 
 export const MembersScreen: React.FC<MembersScreenProps> = ({
@@ -32,12 +40,20 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
   onAddMember,
   onUpdateMember,
   onRemoveMember,
+  onRegenerateQr,
+  onNotify,
 }) => {
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
+  const [qrMemberId, setQrMemberId] = useState<MemberId | null>(null);
   const [nameInput, setNameInput] = useState('');
   const [upiInput, setUpiInput] = useState('');
+  const [regenBusy, setRegenBusy] = useState(false);
+
   const currency = state.settings.currency;
+  const activeMember = state.members.find((m) => m.id === state.activeMemberId);
+  const isAdmin = activeMember?.role === 'admin';
+  const qrMember = state.members.find((m) => m.id === qrMemberId) || null;
 
   const openAdd = () => {
     setEditingMember(null);
@@ -64,6 +80,11 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
     setSheetOpen(false);
   };
 
+  const qrLink =
+    qrMember?.claimToken && typeof window !== 'undefined'
+      ? `${window.location.origin}/?claim=${encodeURIComponent(qrMember.claimToken)}`
+      : '';
+
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
       <header className="sub-header">
@@ -80,9 +101,11 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
             </div>
           </div>
         </div>
-        <button type="button" className="btn-sm-pill btn-primary" onClick={openAdd}>
-          <Plus size={15} /> Add
-        </button>
+        {isAdmin && (
+          <button type="button" className="btn-sm-pill btn-primary" onClick={openAdd}>
+            <Plus size={15} /> Add
+          </button>
+        )}
       </header>
 
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -102,7 +125,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
               key={m.id}
               className="card"
               style={{
-                borderLeft: `4px solid ${m.color}`,
+                borderLeft: `5px solid ${m.color}`,
                 padding: 14,
                 display: 'flex',
                 flexDirection: 'column',
@@ -113,20 +136,49 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <Avatar member={m} size={40} />
                   <div>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
                       <span style={{ fontWeight: 700, fontSize: 16 }}>{m.name}</span>
-                      {m.role === 'admin' && (
+                      {m.role === 'admin' ? (
                         <span
                           style={{
-                            fontSize: 11,
-                            fontWeight: 700,
+                            fontSize: 10.5,
+                            fontWeight: 800,
                             padding: '2px 8px',
                             borderRadius: 999,
-                            background: 'var(--primary-soft)',
-                            color: 'var(--primary-text)',
+                            background: '#FFD447',
+                            color: '#141416',
                           }}
                         >
                           Admin
+                        </span>
+                      ) : m.claimed ? (
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 800,
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            background: '#A7F3B5',
+                            color: '#141416',
+                            display: 'inline-flex',
+                            alignItems: 'center',
+                            gap: 3,
+                          }}
+                        >
+                          <ShieldCheck size={11} /> Connected
+                        </span>
+                      ) : (
+                        <span
+                          style={{
+                            fontSize: 10.5,
+                            fontWeight: 800,
+                            padding: '2px 8px',
+                            borderRadius: 999,
+                            background: 'var(--pending-bg)',
+                            color: 'var(--pending-text)',
+                          }}
+                        >
+                          Pending QR
                         </span>
                       )}
                     </div>
@@ -164,7 +216,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                   gridTemplateColumns: '1fr 1fr auto',
                   gap: 8,
                   padding: '8px 10px',
-                  borderRadius: 12,
+                  borderRadius: 14,
                   background: 'var(--surface-subtle)',
                   alignItems: 'center',
                 }}
@@ -181,24 +233,47 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                     {formatMoney(sum.sharePaise, currency)}
                   </div>
                 </div>
-                <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                  <button
-                    type="button"
-                    onClick={() => openEdit(m)}
-                    aria-label={`Edit ${m.name}`}
-                    style={{
-                      minWidth: 34,
-                      minHeight: 34,
-                      borderRadius: 999,
-                      background: 'var(--surface)',
-                      border: '1px solid var(--border)',
-                      display: 'inline-flex',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                    }}
-                  >
-                    <Pencil size={14} />
-                  </button>
+                <div style={{ display: 'flex', alignItems: 'center', gap: 5 }}>
+                  {isAdmin && m.role !== 'admin' && (
+                    <button
+                      type="button"
+                      onClick={() => setQrMemberId(m.id)}
+                      aria-label={`QR access for ${m.name}`}
+                      style={{
+                        minHeight: 34,
+                        padding: '0 10px',
+                        borderRadius: 999,
+                        background: '#FFD447',
+                        color: '#141416',
+                        fontSize: 12,
+                        fontWeight: 800,
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        gap: 4,
+                      }}
+                    >
+                      <QrCode size={13} /> QR
+                    </button>
+                  )}
+                  {isAdmin && (
+                    <button
+                      type="button"
+                      onClick={() => openEdit(m)}
+                      aria-label={`Edit ${m.name}`}
+                      style={{
+                        minWidth: 34,
+                        minHeight: 34,
+                        borderRadius: 999,
+                        background: 'var(--surface)',
+                        border: '1px solid var(--border)',
+                        display: 'inline-flex',
+                        alignItems: 'center',
+                        justifyContent: 'center',
+                      }}
+                    >
+                      <Pencil size={14} />
+                    </button>
+                  )}
                   <button
                     type="button"
                     onClick={() => onSelectActiveMember(m.id)}
@@ -207,13 +282,13 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                       padding: '4px 10px',
                       borderRadius: 999,
                       fontSize: 12,
-                      fontWeight: 600,
+                      fontWeight: 700,
                       background: isActive ? 'var(--primary)' : 'var(--surface)',
-                      color: isActive ? '#FFFFFF' : 'var(--text-primary)',
+                      color: isActive ? 'var(--on-primary)' : 'var(--text-primary)',
                       border: '1px solid var(--border)',
                     }}
                   >
-                    {isActive ? 'Active' : 'View as'}
+                    {isActive ? 'Active' : 'View'}
                   </button>
                 </div>
               </div>
@@ -222,6 +297,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
         })}
       </div>
 
+      {/* Add / Edit Member Sheet */}
       <BottomSheet
         open={sheetOpen}
         onClose={() => setSheetOpen(false)}
@@ -275,6 +351,86 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
             </button>
           )}
         </form>
+      </BottomSheet>
+
+      {/* Per-Member QR Invite & Revoke Sheet */}
+      <BottomSheet
+        open={Boolean(qrMember)}
+        onClose={() => setQrMemberId(null)}
+        title={qrMember ? `${qrMember.name}'s Room QR` : 'Roommate QR'}
+        subtitle={
+          qrMember?.claimed
+            ? 'Already connected — revoke to generate a new single-use QR'
+            : 'Single-use secure QR — expires automatically once scanned & claimed'
+        }
+      >
+        {qrMember && (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+            {qrMember.claimed || !qrMember.claimToken ? (
+              <div className="bento-mint" style={{ borderRadius: 18, textAlign: 'center' }}>
+                <ShieldCheck size={28} style={{ margin: '0 auto 6px' }} />
+                <div style={{ fontWeight: 800, fontSize: 15 }}>
+                  {qrMember.name} is already connected
+                </div>
+                <div style={{ fontSize: 12.5, opacity: 0.85, marginTop: 4 }}>
+                  Their previous QR code has been invalidated for security.
+                </div>
+              </div>
+            ) : (
+              <>
+                <QrCodeBox value={qrLink} size={190} label={`Invite QR for ${qrMember.name}`} />
+
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn-pill btn-secondary"
+                    style={{ flex: 1 }}
+                    onClick={() => {
+                      navigator.clipboard?.writeText(qrLink).catch(() => undefined);
+                      onNotify(`Copied invite link for ${qrMember.name}`);
+                    }}
+                  >
+                    <Copy size={16} /> Copy Link
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-pill btn-primary"
+                    style={{ flex: 1 }}
+                    onClick={() => {
+                      const msg = `Join *${state.room.name}* on RoomSplit as *${qrMember.name}*:\n${qrLink}`;
+                      window.open(
+                        `https://wa.me/?text=${encodeURIComponent(msg)}`,
+                        '_blank',
+                        'noopener,noreferrer'
+                      );
+                    }}
+                  >
+                    <Share2 size={16} /> WhatsApp
+                  </button>
+                </div>
+              </>
+            )}
+
+            <button
+              type="button"
+              className="btn-pill btn-secondary"
+              disabled={regenBusy}
+              style={{ color: 'var(--owe-text)' }}
+              onClick={async () => {
+                setRegenBusy(true);
+                await onRegenerateQr(qrMember.id);
+                setRegenBusy(false);
+              }}
+            >
+              <RefreshCw size={16} />{' '}
+              {regenBusy
+                ? 'Generating...'
+                : qrMember.claimed
+                ? 'Revoke Access & Generate New QR'
+                : 'Regenerate New QR'}
+            </button>
+          </div>
+        )}
       </BottomSheet>
     </div>
   );

@@ -10,11 +10,13 @@ import { getLocalSession, LocalAccount, localSignOut } from './lib/localAuth';
 import { enqueueOfflineAction, flushOfflineQueue, getOfflineQueue } from './lib/offlineQueue';
 import {
   addMemberInSupabase,
+  claimMemberByTokenInSupabase,
   createRoomInSupabase,
   fetchRoomStateFromSupabase,
   findMyRoomId,
   joinRoomInSupabase,
   logActivityInSupabase,
+  regenerateMemberClaimInSupabase,
   removeMemberInSupabase,
   setMonthStatusInSupabase,
   softDeleteExpenseInSupabase,
@@ -24,7 +26,7 @@ import {
   updateRoomConfigInSupabase,
   upsertExpenseInSupabase,
 } from './lib/roomSync';
-import { isSupabaseConfigured, signOutUser, supabase } from './lib/supabase';
+import { getMfaStatus, isSupabaseConfigured, signOutUser, supabase } from './lib/supabase';
 import {
   AppSettings,
   CategoryId,
@@ -43,6 +45,7 @@ import { AuthView } from './components/AuthPages';
 import { AuthRoomGate } from './components/AuthRoomGate';
 import { BottomTabBar } from './components/BottomTabBar';
 import { BeforeInstallPromptEvent, InstallGuideSheet } from './components/InstallGuideSheet';
+import { MfaGateScreen } from './components/MfaGateScreen';
 import { RoomSetupScreen } from './components/RoomSetupScreen';
 import { ShowcaseGallery } from './components/ShowcaseGallery';
 import { Snackbar } from './components/Snackbar';
@@ -56,6 +59,7 @@ import { SettingsScreen } from './screens/SettingsScreen';
 import { SettlementScreen } from './screens/SettlementScreen';
 
 const STORAGE_KEY = 'roomsplit-dynamic-v1';
+const PENDING_CLAIM_KEY = 'roomsplit-pending-claim';
 
 function loadInitialState(): RoomSplitState {
   try {
@@ -68,6 +72,27 @@ function loadInitialState(): RoomSplitState {
     return parsed;
   } catch {
     return createBlankState();
+  }
+}
+
+function readInitialClaimToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  const fromUrl = new URLSearchParams(window.location.search).get('claim');
+  if (fromUrl && fromUrl.trim()) {
+    try {
+      sessionStorage.setItem(PENDING_CLAIM_KEY, fromUrl.trim());
+    } catch {
+      // Ignore
+    }
+    const cleanUrl = new URL(window.location.href);
+    cleanUrl.searchParams.delete('claim');
+    window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
+    return fromUrl.trim();
+  }
+  try {
+    return sessionStorage.getItem(PENDING_CLAIM_KEY);
+  } catch {
+    return null;
   }
 }
 
@@ -89,7 +114,7 @@ export const App: React.FC = () => {
     return new URLSearchParams(window.location.search).get('showcase') === '1';
   });
 
-  // Auth & Room state (supports both Local Auth Preview and Supabase Auth)
+  // Auth, MFA & Room state
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
   const [localUser, setLocalUser] = useState<LocalAccount | null>(() =>
     isSupabaseConfigured ? null : getLocalSession()
@@ -100,6 +125,8 @@ export const App: React.FC = () => {
   const [userEmail, setUserEmail] = useState<string | undefined>(undefined);
   const [userName, setUserName] = useState<string | undefined>(undefined);
   const [dbRoomId, setDbRoomId] = useState<string | null>(null);
+  const [mfaChallengeFactorId, setMfaChallengeFactorId] = useState<string | null>(null);
+  const [pendingClaimToken, setPendingClaimToken] = useState<string | null>(readInitialClaimToken);
 
   const [snackbar, setSnackbar] = useState<{
     id: number;
@@ -126,6 +153,15 @@ export const App: React.FC = () => {
     []
   );
 
+  const clearPendingClaim = useCallback(() => {
+    setPendingClaimToken(null);
+    try {
+      sessionStorage.removeItem(PENDING_CLAIM_KEY);
+    } catch {
+      // Ignore
+    }
+  }, []);
+
   const refreshFromDb = useCallback(
     async (roomId: string, uid: string) => {
       const fresh = await fetchRoomStateFromSupabase(
@@ -137,6 +173,49 @@ export const App: React.FC = () => {
       if (fresh) setState(fresh);
     },
     [state.settings.theme, state.month]
+  );
+
+  const resolveSessionAndRoom = useCallback(
+    async (uid: string) => {
+      const mfa = await getMfaStatus();
+      if (mfa.nextLevel === 'aal2' && mfa.currentLevel !== 'aal2' && mfa.verifiedFactors[0]) {
+        setMfaChallengeFactorId(mfa.verifiedFactors[0].id);
+        return;
+      }
+      setMfaChallengeFactorId(null);
+
+      // Auto-claim pending QR invite token if user arrived via QR link
+      let claimToken: string | null = pendingClaimToken;
+      if (!claimToken) {
+        try {
+          claimToken = sessionStorage.getItem(PENDING_CLAIM_KEY);
+        } catch {
+          claimToken = null;
+        }
+      }
+
+      if (claimToken) {
+        const res = await claimMemberByTokenInSupabase(claimToken);
+        clearPendingClaim();
+        if (res.roomId) {
+          setDbRoomId(res.roomId);
+          const loaded = await fetchRoomStateFromSupabase(res.roomId, uid);
+          if (loaded) setState(loaded);
+          triggerSnackbar('Joined room via QR invite!', null);
+          return;
+        } else if (res.error) {
+          triggerSnackbar(res.error, null);
+        }
+      }
+
+      const rid = await findMyRoomId(uid);
+      setDbRoomId(rid);
+      if (rid) {
+        const loaded = await fetchRoomStateFromSupabase(rid, uid);
+        if (loaded) setState(loaded);
+      }
+    },
+    [pendingClaimToken, clearPendingClaim, triggerSnackbar]
   );
 
   useEffect(() => {
@@ -154,12 +233,7 @@ export const App: React.FC = () => {
         setUserId(sessionUser.id);
         setUserEmail(sessionUser.email);
         setUserName((sessionUser.user_metadata?.full_name as string) || sessionUser.email);
-        const rid = await findMyRoomId(sessionUser.id);
-        if (mounted && rid) {
-          setDbRoomId(rid);
-          const loaded = await fetchRoomStateFromSupabase(rid, sessionUser.id);
-          if (mounted && loaded) setState(loaded);
-        }
+        await resolveSessionAndRoom(sessionUser.id);
       }
       if (mounted) setAuthLoading(false);
     };
@@ -175,14 +249,10 @@ export const App: React.FC = () => {
       setUserEmail(u?.email);
       setUserName((u?.user_metadata?.full_name as string) || u?.email);
       if (u && evt !== 'PASSWORD_RECOVERY') {
-        const rid = await findMyRoomId(u.id);
-        setDbRoomId(rid);
-        if (rid) {
-          const loaded = await fetchRoomStateFromSupabase(rid, u.id);
-          if (loaded) setState(loaded);
-        }
+        await resolveSessionAndRoom(u.id);
       } else if (!u) {
         setDbRoomId(null);
+        setMfaChallengeFactorId(null);
       }
     });
 
@@ -190,7 +260,7 @@ export const App: React.FC = () => {
       mounted = false;
       sub.subscription.unsubscribe();
     };
-  }, []);
+  }, [resolveSessionAndRoom]);
 
   useEffect(() => {
     if (!supabase || !dbRoomId || !userId) return;
@@ -270,7 +340,7 @@ export const App: React.FC = () => {
     document.documentElement.setAttribute('data-theme', resolvedTheme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0F1514' : '#0F766E');
+      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0E0E10' : '#141416');
     }
   }, [resolvedTheme]);
 
@@ -350,11 +420,55 @@ export const App: React.FC = () => {
     return null;
   };
 
+  const handleClaimByToken = async (token: string) => {
+    if (!isSupabaseConfigured) {
+      return 'Connect Supabase in .env to claim roommate QR codes across phones.';
+    }
+    const res = await claimMemberByTokenInSupabase(token);
+    if (res.error || !res.roomId || !userId) {
+      return res.error || 'Invalid or expired QR invite token';
+    }
+    clearPendingClaim();
+    setDbRoomId(res.roomId);
+    const loaded = await fetchRoomStateFromSupabase(res.roomId, userId, state.settings.theme);
+    if (loaded) setState(loaded);
+    triggerSnackbar('Joined room via QR!', null);
+    return null;
+  };
+
+  const handleRegenerateQr = async (memberId: MemberId) => {
+    if (dbRoomId && isOnline) {
+      const res = await regenerateMemberClaimInSupabase(memberId);
+      if (res.error) {
+        triggerSnackbar(res.error, null);
+        return;
+      }
+      if (userId) await refreshFromDb(dbRoomId, userId);
+      triggerSnackbar('Generated new single-use QR invite', null);
+      return;
+    }
+
+    const token =
+      typeof crypto !== 'undefined' && crypto.randomUUID
+        ? crypto.randomUUID().replace(/-/g, '')
+        : `${Date.now().toString(36)}`;
+    commitChange(
+      (prev) => ({
+        ...prev,
+        members: prev.members.map((m) =>
+          m.id === memberId ? { ...m, claimed: false, claimToken: token } : m
+        ),
+      }),
+      'Generated new QR invite'
+    );
+  };
+
   const handleLogout = async () => {
     if (isSupabaseConfigured) {
       await signOutUser();
       setUserId(null);
       setDbRoomId(null);
+      setMfaChallengeFactorId(null);
     } else {
       localSignOut();
       setLocalUser(null);
@@ -636,8 +750,8 @@ export const App: React.FC = () => {
       {
         id,
         label: name,
-        color: '#0F766E',
-        bgLight: '#E6F4F1',
+        color: '#141416',
+        bgLight: '#A7F3B5',
         defaultSplit: state.settings.defaultSplit,
         enabled: true,
       },
@@ -660,13 +774,17 @@ export const App: React.FC = () => {
   const hasRoom = isSupabaseConfigured ? Boolean(dbRoomId) : state.isOnboarded;
   const activeEmail = isSupabaseConfigured ? userEmail : localUser?.email;
   const activeName = isSupabaseConfigured ? userName : localUser?.name;
+  const activeMemberObj = state.members.find((m) => m.id === state.activeMemberId);
+  const canEditExpenseOnHome = (exp: Expense) =>
+    !state.closedMonths.includes(state.month) &&
+    (activeMemberObj?.role === 'admin' || exp.createdBy === state.activeMemberId);
 
   const renderActiveScreen = () => {
     if (authLoading) {
       return (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 12 }}>
-          <div className="skeleton" style={{ height: 120 }} />
-          <div className="skeleton" style={{ height: 80 }} />
+          <div className="skeleton" style={{ height: 140 }} />
+          <div className="skeleton" style={{ height: 90 }} />
         </div>
       );
     }
@@ -676,6 +794,7 @@ export const App: React.FC = () => {
         <AuthRoomGate
           mode="auth"
           authInitialView={recoveryMode ? 'update-password' : authView}
+          pendingClaimToken={pendingClaimToken}
           onLocalAuthenticated={(user) => {
             setLocalUser(user);
             triggerSnackbar(`Welcome, ${user.name}`, null);
@@ -683,6 +802,21 @@ export const App: React.FC = () => {
           onPasswordUpdated={() => setRecoveryMode(false)}
           onCreateRoom={handleCreateDbRoom}
           onJoinRoom={handleJoinDbRoom}
+          onClaimByToken={handleClaimByToken}
+        />
+      );
+    }
+
+    if (mfaChallengeFactorId && userId) {
+      return (
+        <MfaGateScreen
+          factorId={mfaChallengeFactorId}
+          userEmail={activeEmail}
+          onVerified={async () => {
+            setMfaChallengeFactorId(null);
+            await resolveSessionAndRoom(userId);
+          }}
+          onLogout={handleLogout}
         />
       );
     }
@@ -693,10 +827,12 @@ export const App: React.FC = () => {
           <AuthRoomGate
             mode="room"
             userEmail={activeEmail}
+            pendingClaimToken={pendingClaimToken}
             onLocalAuthenticated={(user) => setLocalUser(user)}
             onLogout={handleLogout}
             onCreateRoom={handleCreateDbRoom}
             onJoinRoom={handleJoinDbRoom}
+            onClaimByToken={handleClaimByToken}
           />
         );
       }
@@ -720,6 +856,10 @@ export const App: React.FC = () => {
               setAddSheetOpen(true);
             }}
             onEditExpense={(exp) => {
+              if (!canEditExpenseOnHome(exp)) {
+                triggerSnackbar('Only the creator or Admin can edit this bill', null);
+                return;
+              }
               setEditingExpense(exp);
               setAddSheetOpen(true);
             }}
@@ -775,6 +915,8 @@ export const App: React.FC = () => {
             onAddMember={handleAddMember}
             onUpdateMember={handleUpdateMember}
             onRemoveMember={handleRemoveMember}
+            onRegenerateQr={handleRegenerateQr}
+            onNotify={(msg) => triggerSnackbar(msg, null)}
           />
         );
       case 'settlement':
@@ -820,7 +962,8 @@ export const App: React.FC = () => {
     }
   };
 
-  const showAppChrome = isAuthenticated && hasRoom && !recoveryMode;
+  const showAppChrome =
+    isAuthenticated && hasRoom && !recoveryMode && !mfaChallengeFactorId;
 
   return (
     <div className="desktop-stage" data-stage-theme={resolvedTheme}>

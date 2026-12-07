@@ -1,32 +1,60 @@
 import React, { useState } from 'react';
-import { KeyRound, LogOut, Plus } from 'lucide-react';
+import { Camera, KeyRound, LogOut, Plus, QrCode } from 'lucide-react';
 import { LocalAccount } from '../lib/localAuth';
 import { Member } from '../types';
 import { AuthPages, AuthView } from './AuthPages';
+import { QrScannerModal } from './QrScannerModal';
 import { RoomSetupScreen } from './RoomSetupScreen';
 
 interface AuthRoomGateProps {
   mode: 'auth' | 'room';
   authInitialView?: AuthView;
   userEmail?: string;
+  pendingClaimToken?: string | null;
   onLocalAuthenticated: (user: LocalAccount) => void;
   onPasswordUpdated?: () => void;
   onLogout?: () => void;
   onCreateRoom: (roomName: string, members: Member[]) => Promise<string | null>;
   onJoinRoom: (inviteCode: string, memberName: string, upiId: string) => Promise<string | null>;
+  onClaimByToken: (token: string) => Promise<string | null>;
+}
+
+export function extractClaimToken(raw: string): string | null {
+  const trimmed = raw.trim();
+  try {
+    if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
+      const url = new URL(trimmed);
+      const c = url.searchParams.get('claim');
+      if (c) return c.trim();
+    }
+  } catch {
+    // Fall through
+  }
+  if (trimmed.includes('claim=')) {
+    const part = trimmed.split('claim=')[1]?.split('&')[0];
+    if (part) return part.trim();
+  }
+  if (/^[a-f0-9]{16,64}$/i.test(trimmed)) {
+    return trimmed;
+  }
+  return null;
 }
 
 export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
   mode,
   authInitialView = 'login',
   userEmail,
+  pendingClaimToken,
   onLocalAuthenticated,
   onPasswordUpdated,
   onLogout,
   onCreateRoom,
   onJoinRoom,
+  onClaimByToken,
 }) => {
-  const [tab, setTab] = useState<'create' | 'join'>('create');
+  const [tab, setTab] = useState<'create' | 'join'>(pendingClaimToken ? 'join' : 'create');
+  const [scannerOpen, setScannerOpen] = useState(false);
+  const [claimInput, setClaimInput] = useState(pendingClaimToken || '');
   const [inviteCode, setInviteCode] = useState('');
   const [myName, setMyName] = useState('');
   const [myUpi, setMyUpi] = useState('');
@@ -35,13 +63,36 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
 
   if (mode === 'auth') {
     return (
-      <AuthPages
-        initialView={authInitialView}
-        onLocalAuthenticated={onLocalAuthenticated}
-        onPasswordUpdated={onPasswordUpdated}
-      />
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        {pendingClaimToken && (
+          <div className="bento-yellow" style={{ padding: '10px 14px', borderRadius: 16 }}>
+            <div style={{ fontWeight: 800, fontSize: 13 }}>
+              QR invite detected! Sign in with Google to join your roommate profile.
+            </div>
+          </div>
+        )}
+        <AuthPages
+          initialView={authInitialView}
+          onLocalAuthenticated={onLocalAuthenticated}
+          onPasswordUpdated={onPasswordUpdated}
+        />
+      </div>
     );
   }
+
+  const handleQrResult = async (rawText: string) => {
+    setError('');
+    const token = extractClaimToken(rawText);
+    if (token) {
+      setClaimInput(token);
+      setBusy(true);
+      const err = await onClaimByToken(token);
+      setBusy(false);
+      if (err) setError(err);
+    } else {
+      setInviteCode(rawText.toUpperCase().trim());
+    }
+  };
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -53,7 +104,7 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
             justifyContent: 'space-between',
             gap: 8,
             padding: '8px 12px',
-            borderRadius: 12,
+            borderRadius: 14,
             background: 'var(--surface)',
             border: '1px solid var(--border)',
           }}
@@ -93,7 +144,7 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
             setError('');
           }}
         >
-          <KeyRound size={15} /> Join with Code
+          <QrCode size={15} /> Scan QR / Join
         </button>
       </div>
 
@@ -112,74 +163,142 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
           }}
         />
       ) : (
-        <form
-          className="card"
-          style={{ display: 'flex', flexDirection: 'column', gap: 12 }}
-          onSubmit={async (e) => {
-            e.preventDefault();
-            if (!inviteCode.trim() || !myName.trim()) {
-              setError('Enter invite code and your name.');
-              return;
-            }
-            setBusy(true);
-            setError('');
-            const err = await onJoinRoom(inviteCode.trim(), myName.trim(), myUpi.trim());
-            setBusy(false);
-            if (err) setError(err);
-          }}
-        >
-          <h2 className="t-section" style={{ margin: 0 }}>
-            Join your roommates&apos; flat
-          </h2>
-          <input
-            type="text"
-            value={inviteCode}
-            onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
-            placeholder="Invite code (e.g. FLAT-9K2M)"
-            aria-label="Invite code"
-            style={{
-              minHeight: 48,
-              padding: '0 14px',
-              borderRadius: 12,
-              border: '1px solid var(--border)',
-              background: 'var(--surface-subtle)',
-              fontWeight: 700,
-              letterSpacing: '0.04em',
+        <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+          {/* Primary: Scan QR Code */}
+          <div className="bento-yellow" style={{ borderRadius: 22 }}>
+            <div style={{ fontWeight: 800, fontSize: 16, marginBottom: 4 }}>
+              Have a roommate QR?
+            </div>
+            <div style={{ fontSize: 12.5, fontWeight: 600, opacity: 0.85, marginBottom: 12 }}>
+              Scan the QR on your admin&apos;s phone to connect straight to your profile.
+            </div>
+            <button
+              type="button"
+              className="btn-pill"
+              onClick={() => setScannerOpen(true)}
+              style={{ width: '100%', background: '#141416', color: '#FFFFFF' }}
+            >
+              <Camera size={18} /> Scan QR Code
+            </button>
+          </div>
+
+          {/* Claim via Token or Link */}
+          <form
+            className="card"
+            style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              const token = extractClaimToken(claimInput);
+              if (!token) {
+                setError('Paste a valid QR invite token or link.');
+                return;
+              }
+              setBusy(true);
+              setError('');
+              const err = await onClaimByToken(token);
+              setBusy(false);
+              if (err) setError(err);
             }}
-          />
-          <input
-            type="text"
-            value={myName}
-            onChange={(e) => setMyName(e.target.value)}
-            placeholder="Your name"
-            aria-label="Your name"
-            style={{
-              minHeight: 48,
-              padding: '0 14px',
-              borderRadius: 12,
-              border: '1px solid var(--border)',
-              background: 'var(--surface-subtle)',
+          >
+            <div className="t-section">Or paste QR token / link</div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                type="text"
+                value={claimInput}
+                onChange={(e) => setClaimInput(e.target.value)}
+                placeholder="Paste QR token or link"
+                aria-label="QR invite token"
+                style={{
+                  flex: 1,
+                  minHeight: 44,
+                  padding: '0 12px',
+                  borderRadius: 12,
+                  border: '1.5px solid var(--border)',
+                  background: 'var(--surface-subtle)',
+                  fontSize: 13.5,
+                }}
+              />
+              <button type="submit" className="btn-sm-pill btn-primary" disabled={busy}>
+                Claim
+              </button>
+            </div>
+          </form>
+
+          {/* Fallback: Manual Room Invite Code */}
+          <form
+            className="card"
+            style={{ display: 'flex', flexDirection: 'column', gap: 10 }}
+            onSubmit={async (e) => {
+              e.preventDefault();
+              if (!inviteCode.trim() || !myName.trim()) {
+                setError('Enter invite code and your name.');
+                return;
+              }
+              setBusy(true);
+              setError('');
+              const err = await onJoinRoom(inviteCode.trim(), myName.trim(), myUpi.trim());
+              setBusy(false);
+              if (err) setError(err);
             }}
-          />
-          <input
-            type="text"
-            value={myUpi}
-            onChange={(e) => setMyUpi(e.target.value)}
-            placeholder="Your UPI ID (optional)"
-            aria-label="Your UPI ID"
-            style={{
-              minHeight: 44,
-              padding: '0 14px',
-              borderRadius: 12,
-              border: '1px solid var(--border)',
-              background: 'var(--surface-subtle)',
-            }}
-          />
-          <button type="submit" className="btn-pill btn-primary" disabled={busy}>
-            {busy ? 'Joining...' : 'Join Room'}
-          </button>
-        </form>
+          >
+            <div className="t-section" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+              <KeyRound size={15} /> Or join by room code
+            </div>
+            <input
+              type="text"
+              value={inviteCode}
+              onChange={(e) => setInviteCode(e.target.value.toUpperCase())}
+              placeholder="Room code (e.g. R503-9K2M)"
+              aria-label="Invite code"
+              style={{
+                minHeight: 44,
+                padding: '0 12px',
+                borderRadius: 12,
+                border: '1.5px solid var(--border)',
+                background: 'var(--surface-subtle)',
+                fontWeight: 700,
+              }}
+            />
+            <input
+              type="text"
+              value={myName}
+              onChange={(e) => setMyName(e.target.value)}
+              placeholder="Your name"
+              aria-label="Your name"
+              style={{
+                minHeight: 44,
+                padding: '0 12px',
+                borderRadius: 12,
+                border: '1.5px solid var(--border)',
+                background: 'var(--surface-subtle)',
+              }}
+            />
+            <input
+              type="text"
+              value={myUpi}
+              onChange={(e) => setMyUpi(e.target.value)}
+              placeholder="Your UPI ID (optional)"
+              aria-label="Your UPI ID"
+              style={{
+                minHeight: 42,
+                padding: '0 12px',
+                borderRadius: 12,
+                border: '1.5px solid var(--border)',
+                background: 'var(--surface-subtle)',
+              }}
+            />
+            <button type="submit" className="btn-pill btn-secondary" disabled={busy}>
+              {busy ? 'Joining...' : 'Join Room'}
+            </button>
+          </form>
+        </div>
       )}
+
+      <QrScannerModal
+        open={scannerOpen}
+        onClose={() => setScannerOpen(false)}
+        onScanned={handleQrResult}
+      />
     </div>
   );
 };

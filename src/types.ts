@@ -26,6 +26,8 @@ export interface Member {
   badgeTextColor: string;
   upiId: string;
   role: 'admin' | 'member';
+  claimed?: boolean;
+  claimToken?: string | null;
 }
 
 export interface CategoryMeta {
