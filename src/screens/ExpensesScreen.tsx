@@ -75,7 +75,7 @@ const SwipeExpenseRow: React.FC<SwipeRowProps> = ({
       : SPLIT_TYPE_LABELS[expense.splitType];
 
   return (
-    <div className="swipe-container">
+    <div className="swipe-container" data-swipe-row={canModify ? 'true' : undefined}>
       <div
         className="swipe-bg"
         style={{

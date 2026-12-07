@@ -563,6 +563,7 @@
   padding-left: 16px;
   padding-right: 16px;
   scrollbar-width: none;
+  touch-action: pan-x pan-y;
 }
 
 .h-strip::-webkit-scrollbar {

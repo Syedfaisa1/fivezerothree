@@ -50,6 +50,7 @@ import { QrInviteLanding } from './components/QrInviteLanding';
 import { RoomSetupScreen } from './components/RoomSetupScreen';
 import { ShowcaseGallery } from './components/ShowcaseGallery';
 import { Snackbar } from './components/Snackbar';
+import { SwipeTabPager } from './components/SwipeTabPager';
 import { ExpensesScreen } from './screens/ExpensesScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { MembersScreen } from './screens/MembersScreen';
@@ -62,6 +63,8 @@ import { SettlementScreen } from './screens/SettlementScreen';
 const STORAGE_KEY = 'roomsplit-dynamic-v1';
 const PENDING_CLAIM_KEY = 'roomsplit-pending-claim';
 const INVITE_ACCEPTED_KEY = 'roomsplit-invite-accepted';
+const PRIMARY_TABS = ['home', 'expenses', 'menu', 'more'] as const;
+type PrimaryTab = (typeof PRIMARY_TABS)[number];
 
 function loadInitialState(): RoomSplitState {
   try {
@@ -813,6 +816,72 @@ export const App: React.FC = () => {
     !state.closedMonths.includes(state.month) &&
     (activeMemberObj?.role === 'admin' || exp.createdBy === state.activeMemberId);
 
+  const renderPrimaryTab = (tab: PrimaryTab) => {
+    switch (tab) {
+      case 'home':
+        return (
+          <HomeScreen
+            state={state}
+            metrics={metrics}
+            onShiftMonth={(delta) =>
+              setState((prev) => ({ ...prev, month: shiftMonthKey(prev.month, delta) }))
+            }
+            onNavigate={handleNavigate}
+            onOpenAdd={() => {
+              setEditingExpense(null);
+              setAddSheetOpen(true);
+            }}
+            onEditExpense={(exp) => {
+              if (!canEditExpenseOnHome(exp)) {
+                triggerSnackbar('Only the creator or Admin can edit this bill', null);
+                return;
+              }
+              setEditingExpense(exp);
+              setAddSheetOpen(true);
+            }}
+            onSelectActiveMember={(id) =>
+              setState((prev) => ({ ...prev, activeMemberId: id }))
+            }
+          />
+        );
+      case 'expenses':
+        return (
+          <ExpensesScreen
+            key={expenseCategoryFilter}
+            state={state}
+            initialCategoryFilter={expenseCategoryFilter}
+            onEditExpense={(exp) => {
+              setEditingExpense(exp);
+              setAddSheetOpen(true);
+            }}
+            onDeleteExpense={handleDeleteExpense}
+            onOpenAdd={() => {
+              setEditingExpense(null);
+              setAddSheetOpen(true);
+            }}
+          />
+        );
+      case 'menu':
+        return (
+          <MenuScreen
+            state={state}
+            metrics={metrics}
+            onUpdateDish={handleUpdateDish}
+            onAdjustMealCount={handleAdjustMealCount}
+            onAddGuestMeal={handleAddGuestMeal}
+          />
+        );
+      case 'more':
+        return (
+          <MoreScreen
+            state={state}
+            metrics={metrics}
+            onNavigate={handleNavigate}
+          />
+        );
+    }
+  };
+
   const renderActiveScreen = () => {
     if (authLoading) {
       return (
@@ -897,68 +966,10 @@ export const App: React.FC = () => {
 
     switch (screen) {
       case 'home':
-        return (
-          <HomeScreen
-            state={state}
-            metrics={metrics}
-            canInstallPwa
-            onOpenInstallGuide={() => setInstallSheetOpen(true)}
-            onShiftMonth={(delta) =>
-              setState((prev) => ({ ...prev, month: shiftMonthKey(prev.month, delta) }))
-            }
-            onNavigate={handleNavigate}
-            onOpenAdd={() => {
-              setEditingExpense(null);
-              setAddSheetOpen(true);
-            }}
-            onEditExpense={(exp) => {
-              if (!canEditExpenseOnHome(exp)) {
-                triggerSnackbar('Only the creator or Admin can edit this bill', null);
-                return;
-              }
-              setEditingExpense(exp);
-              setAddSheetOpen(true);
-            }}
-            onSelectActiveMember={(id) =>
-              setState((prev) => ({ ...prev, activeMemberId: id }))
-            }
-          />
-        );
       case 'expenses':
-        return (
-          <ExpensesScreen
-            key={expenseCategoryFilter}
-            state={state}
-            initialCategoryFilter={expenseCategoryFilter}
-            onEditExpense={(exp) => {
-              setEditingExpense(exp);
-              setAddSheetOpen(true);
-            }}
-            onDeleteExpense={handleDeleteExpense}
-            onOpenAdd={() => {
-              setEditingExpense(null);
-              setAddSheetOpen(true);
-            }}
-          />
-        );
       case 'menu':
-        return (
-          <MenuScreen
-            state={state}
-            metrics={metrics}
-            onUpdateDish={handleUpdateDish}
-            onAdjustMealCount={handleAdjustMealCount}
-            onAddGuestMeal={handleAddGuestMeal}
-          />
-        );
       case 'more':
-        return (
-          <MoreScreen
-            state={state}
-            metrics={metrics}
-            onNavigate={handleNavigate}
-          />
-        );
+        return renderPrimaryTab(screen);
       case 'members':
         return (
           <MembersScreen
@@ -1020,6 +1031,8 @@ export const App: React.FC = () => {
 
   const showAppChrome =
     isAuthenticated && hasRoom && !recoveryMode && !mfaChallengeFactorId;
+  const isPrimaryTab =
+    showAppChrome && (PRIMARY_TABS as readonly ScreenId[]).includes(screen);
 
   return (
     <div className="desktop-stage" data-stage-theme={resolvedTheme}>
@@ -1059,17 +1072,37 @@ export const App: React.FC = () => {
         <ShowcaseGallery state={state} />
       ) : (
         <div className="phone-shell" data-theme={resolvedTheme}>
-          <main className="screen-scroll">
-            {!isOnline && (
-              <div
-                className="status-badge badge-pending"
-                style={{ alignSelf: 'center', marginBottom: 4 }}
-              >
-                <WifiOff size={13} /> Offline mode — changes will sync automatically
-              </div>
-            )}
-            {renderActiveScreen()}
-          </main>
+          {isPrimaryTab ? (
+            <>
+              {!isOnline && (
+                <div
+                  className="status-badge badge-pending"
+                  style={{ alignSelf: 'center', marginTop: 8 }}
+                >
+                  <WifiOff size={13} /> Offline mode — changes will sync automatically
+                </div>
+              )}
+              <SwipeTabPager
+                tabs={PRIMARY_TABS}
+                activeTab={screen as PrimaryTab}
+                disabled={addSheetOpen || installSheetOpen}
+                onSelectTab={(tab) => handleNavigate(tab)}
+                renderTab={renderPrimaryTab}
+              />
+            </>
+          ) : (
+            <main className="screen-scroll">
+              {!isOnline && (
+                <div
+                  className="status-badge badge-pending"
+                  style={{ alignSelf: 'center', marginBottom: 4 }}
+                >
+                  <WifiOff size={13} /> Offline mode — changes will sync automatically
+                </div>
+              )}
+              {renderActiveScreen()}
+            </main>
+          )}
 
           {showAppChrome && (
             <BottomTabBar

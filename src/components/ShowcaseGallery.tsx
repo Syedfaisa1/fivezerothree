@@ -52,8 +52,6 @@ const ShowcasePhone: React.FC<PhoneFrameProps> = ({
           <HomeScreen
             state={themedState}
             metrics={metrics}
-            canInstallPwa
-            onOpenInstallGuide={noop}
             onShiftMonth={noop}
             onNavigate={noop}
             onOpenAdd={noop}

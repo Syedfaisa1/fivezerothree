@@ -5,7 +5,6 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
-  Download,
   Plus,
   Users,
   UtensilsCrossed,
@@ -30,8 +29,6 @@ import { MintStickerMascot } from '../components/PlayfulMascot';
 interface HomeScreenProps {
   state: RoomSplitState;
   metrics: MonthMetrics;
-  canInstallPwa: boolean;
-  onOpenInstallGuide: () => void;
   onShiftMonth: (delta: number) => void;
   onNavigate: (screen: ScreenId, filterCategory?: CategoryId) => void;
   onOpenAdd: () => void;
@@ -43,8 +40,6 @@ interface HomeScreenProps {
 export const HomeScreen: React.FC<HomeScreenProps> = ({
   state,
   metrics,
-  canInstallPwa,
-  onOpenInstallGuide,
   onShiftMonth,
   onNavigate,
   onOpenAdd,
@@ -92,21 +87,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-          {canInstallPwa && (
-            <button
-              type="button"
-              className="btn-sm-pill"
-              onClick={onOpenInstallGuide}
-              aria-label="Install app on phone"
-              style={{
-                minHeight: 40,
-                background: '#FFD447',
-                color: '#141416',
-              }}
-            >
-              <Download size={15} /> Install
-            </button>
-          )}
           {activeMember && (
             <button
               type="button"
