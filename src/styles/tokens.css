@@ -1,88 +1,106 @@
 :root {
-  --font-sans: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --font-sans: 'Plus Jakarta Sans', 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-num: 'Plus Jakarta Sans', 'Inter', sans-serif;
 
-  /* Core Light Theme */
-  --bg: #F6F7F5;
+  /* Warm Editorial Cream Light Theme */
+  --bg: #F6F4EE;
   --surface: #FFFFFF;
-  --surface-subtle: #EDF1EE;
+  --surface-subtle: #EEECE4;
   --surface-elevated: #FFFFFF;
-  --border: #DEE5E0;
-  --border-strong: #C6D1CA;
+  --border: #E5E1D6;
+  --border-strong: #CFC9B8;
 
-  --text-primary: #111816;
-  --text-secondary: #4B5B56;
-  --text-muted: #5A6B66;
+  --text-primary: #141416;
+  --text-secondary: #54524C;
+  --text-muted: #6C6960;
 
-  /* Brand & Semantic */
-  --primary: #0F766E;
-  --primary-hover: #115E59;
-  --primary-soft: #E3F3F0;
-  --primary-text: #0F766E;
+  /* Brand & Bento Pop Accents */
+  --primary: #141416;
+  --primary-hover: #27272A;
+  --primary-soft: #EDE9FE;
+  --primary-text: #141416;
   --on-primary: #FFFFFF;
 
-  --get-text: #15803D;
-  --get-bg: #DCFCE7;
+  --accent-orange: #FF6B35;
+  --accent-yellow: #FFD447;
+  --accent-lavender: #C7B9FF;
+  --accent-mint: #A7F3B5;
+  --accent-sky: #BAE6FD;
+  --accent-peach: #FFE5D6;
+
+  --get-text: #14532D;
+  --get-bg: #C8F7C5;
   --get-border: #86EFAC;
 
-  --owe-text: #C81E3A;
-  --owe-bg: #FFE4E6;
+  --owe-text: #9F1239;
+  --owe-bg: #FFD6DE;
   --owe-border: #FDA4AF;
 
-  --pending-text: #9A3412;
-  --pending-bg: #FEF3C7;
+  --pending-text: #78350F;
+  --pending-bg: #FFE8A3;
   --pending-border: #FCD34D;
 
-  --shadow-sm: 0 1px 3px rgba(17, 24, 22, 0.05), 0 1px 2px rgba(17, 24, 22, 0.04);
-  --shadow-md: 0 8px 24px rgba(17, 24, 22, 0.07), 0 2px 6px rgba(17, 24, 22, 0.04);
-  --shadow-sheet: 0 -10px 36px rgba(17, 24, 22, 0.16);
+  --dock-bg: #141416;
+  --dock-text: #9CA3AF;
+  --dock-active: #FFFFFF;
 
-  --radius-card: 16px;
-  --radius-sheet: 24px;
+  --shadow-sm: 0 2px 8px rgba(20, 20, 22, 0.04);
+  --shadow-md: 0 12px 28px rgba(20, 20, 22, 0.09);
+  --shadow-sheet: 0 -14px 40px rgba(20, 20, 22, 0.18);
+
+  --radius-card: 22px;
+  --radius-sheet: 28px;
   --radius-pill: 9999px;
 
-  --space-1: 8px;
-  --space-2: 16px;
-  --space-3: 24px;
-  --space-4: 32px;
-
   --transition: 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
-  --backdrop: rgba(15, 21, 20, 0.48);
+  --backdrop: rgba(20, 20, 22, 0.5);
 }
 
 [data-theme='dark'] {
-  --bg: #0F1514;
-  --surface: #17211F;
-  --surface-subtle: #1F2D2A;
-  --surface-elevated: #1D2926;
-  --border: #273834;
-  --border-strong: #374E49;
+  --bg: #0E0E10;
+  --surface: #18181C;
+  --surface-subtle: #232329;
+  --surface-elevated: #202026;
+  --border: #2C2C34;
+  --border-strong: #3E3E4A;
 
-  --text-primary: #F1F5F4;
-  --text-secondary: #A9BCB6;
-  --text-muted: #8CA19B;
+  --text-primary: #F8F7F4;
+  --text-secondary: #B4B2AC;
+  --text-muted: #929089;
 
-  --primary: #0F766E;
-  --primary-hover: #0D9488;
-  --primary-soft: #133935;
-  --primary-text: #5EEAD4;
-  --on-primary: #FFFFFF;
+  --primary: #FF6B35;
+  --primary-hover: #FF8254;
+  --primary-soft: #2A253A;
+  --primary-text: #FFD447;
+  --on-primary: #141416;
+
+  --accent-orange: #FF7A45;
+  --accent-yellow: #FFE066;
+  --accent-lavender: #C7B9FF;
+  --accent-mint: #9AE6B4;
+  --accent-sky: #93C5FD;
+  --accent-peach: #3B241B;
 
   --get-text: #4ADE80;
-  --get-bg: #11301E;
-  --get-border: #1E5634;
+  --get-bg: #132F1E;
+  --get-border: #22543D;
 
-  --owe-text: #FB7185;
-  --owe-bg: #3A1620;
-  --owe-border: #6B2335;
+  --owe-text: #FDA4AF;
+  --owe-bg: #3B1520;
+  --owe-border: #702438;
 
   --pending-text: #FCD34D;
-  --pending-bg: #36270B;
+  --pending-bg: #36260B;
   --pending-border: #664914;
 
-  --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.28);
-  --shadow-md: 0 10px 26px rgba(0, 0, 0, 0.35);
-  --shadow-sheet: 0 -12px 40px rgba(0, 0, 0, 0.55);
-  --backdrop: rgba(5, 8, 8, 0.68);
+  --dock-bg: #1F1F25;
+  --dock-text: #9CA3AF;
+  --dock-active: #FFFFFF;
+
+  --shadow-sm: 0 2px 8px rgba(0, 0, 0, 0.3);
+  --shadow-md: 0 12px 30px rgba(0, 0, 0, 0.42);
+  --shadow-sheet: 0 -14px 44px rgba(0, 0, 0, 0.6);
+  --backdrop: rgba(0, 0, 0, 0.7);
 }
 
 @media (prefers-reduced-motion: reduce) {

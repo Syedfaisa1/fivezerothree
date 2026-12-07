@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
 import {
   ArrowDownLeft,
-  ArrowRight,
   ArrowUpRight,
   CheckCircle2,
   ChevronLeft,
@@ -26,6 +25,7 @@ import { AnimatedNumber } from '../components/AnimatedNumber';
 import { Avatar } from '../components/Avatar';
 import { BottomSheet } from '../components/BottomSheet';
 import { CategoryBadge, CategoryIcon } from '../components/CategoryIcon';
+import { MintStickerMascot } from '../components/PlayfulMascot';
 
 interface HomeScreenProps {
   state: RoomSplitState;
@@ -80,11 +80,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const isOwe = balancePaise < 0;
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-      {/* Greeting & Real Today Date */}
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+      {/* Greeting & Date */}
       <header className="sub-header" style={{ paddingTop: 2 }}>
         <div>
-          <div className="t-caption" style={{ fontWeight: 500 }}>
+          <div className="t-caption" style={{ fontWeight: 600 }}>
             {formatFullDate(getTodayIso())} • {state.room.name}
           </div>
           <h1 className="t-title" style={{ margin: '2px 0 0' }}>
@@ -95,10 +95,14 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {canInstallPwa && (
             <button
               type="button"
-              className="btn-sm-pill btn-secondary"
+              className="btn-sm-pill"
               onClick={onOpenInstallGuide}
               aria-label="Install app on phone"
-              style={{ minHeight: 40 }}
+              style={{
+                minHeight: 40,
+                background: '#FFD447',
+                color: '#141416',
+              }}
             >
               <Download size={15} /> Install
             </button>
@@ -110,26 +114,26 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               aria-label={`Switch active flatmate, currently ${activeMember.name}`}
               style={{
                 minHeight: 44,
-                padding: '4px 10px 4px 6px',
+                padding: '4px 10px 4px 5px',
                 borderRadius: 'var(--radius-pill)',
                 background: 'var(--surface)',
-                border: '1px solid var(--border)',
+                border: '1.5px solid var(--border)',
                 display: 'inline-flex',
                 alignItems: 'center',
                 gap: 6,
                 fontSize: 13,
-                fontWeight: 600,
+                fontWeight: 700,
               }}
             >
-              <Avatar member={activeMember} size={26} />
+              <Avatar member={activeMember} size={28} />
               <span>{activeMember.name}</span>
             </button>
           )}
         </div>
       </header>
 
-      {/* Month Total Card with Dynamic Month Switcher */}
-      <section className="card-hero" aria-label="Monthly total">
+      {/* Hero Bento Month Card */}
+      <section className="bento-orange" aria-label="Monthly total" style={{ borderRadius: 26 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
           <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
             <button
@@ -137,11 +141,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onClick={() => onShiftMonth(-1)}
               aria-label="Previous month"
               style={{
-                width: 28,
-                height: 28,
+                width: 30,
+                height: 30,
                 borderRadius: 999,
-                background: 'rgba(255,255,255,0.16)',
-                color: '#FFFFFF',
+                background: 'rgba(20,20,22,0.14)',
+                color: '#141416',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -149,7 +153,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             >
               <ChevronLeft size={16} />
             </button>
-            <span className="t-caption" style={{ fontWeight: 600, padding: '0 4px' }}>
+            <span style={{ fontSize: 13, fontWeight: 800, padding: '0 4px', color: '#141416' }}>
               {formatMonthLabel(state.month)} • {monthClosed ? 'Closed' : 'Open'}
             </span>
             <button
@@ -157,11 +161,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onClick={() => onShiftMonth(1)}
               aria-label="Next month"
               style={{
-                width: 28,
-                height: 28,
+                width: 30,
+                height: 30,
                 borderRadius: 999,
-                background: 'rgba(255,255,255,0.16)',
-                color: '#FFFFFF',
+                background: 'rgba(20,20,22,0.14)',
+                color: '#141416',
                 display: 'inline-flex',
                 alignItems: 'center',
                 justifyContent: 'center',
@@ -173,17 +177,18 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           <span
             style={{
               fontSize: 12,
-              fontWeight: 600,
-              padding: '3px 10px',
+              fontWeight: 800,
+              padding: '4px 10px',
               borderRadius: 999,
-              background: 'rgba(255,255,255,0.16)',
+              background: '#141416',
+              color: '#FFFFFF',
             }}
           >
             {monthExpenses.length} {monthExpenses.length === 1 ? 'expense' : 'expenses'}
           </span>
         </div>
 
-        <div className="t-amount-xl" style={{ marginTop: 8 }}>
+        <div className="t-amount-xl" style={{ marginTop: 12, color: '#141416' }}>
           <AnimatedNumber
             valuePaise={metrics.totalSpendPaise}
             currency={currency}
@@ -193,141 +198,178 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 
         <div
           style={{
-            marginTop: 10,
+            marginTop: 12,
             display: 'flex',
             alignItems: 'center',
             justifyContent: 'space-between',
             fontSize: 13,
-            color: 'rgba(255,255,255,0.9)',
+            fontWeight: 600,
+            color: '#141416',
           }}
         >
-          <span>
-            Per-head avg:{' '}
+          <span
+            style={{
+              padding: '5px 11px',
+              borderRadius: 999,
+              background: 'rgba(255,255,255,0.6)',
+            }}
+          >
+            Per head:{' '}
             <strong className="tabular">{formatMoney(metrics.perHeadPaise, currency)}</strong>
           </span>
           <button
             type="button"
             onClick={() => onNavigate('members')}
             style={{
+              padding: '4px 6px 4px 12px',
+              borderRadius: 999,
+              background: '#141416',
               color: '#FFFFFF',
               fontSize: 12.5,
-              fontWeight: 600,
+              fontWeight: 700,
               display: 'inline-flex',
               alignItems: 'center',
-              gap: 4,
-              textDecoration: 'underline',
-              textUnderlineOffset: 3,
+              gap: 6,
             }}
           >
-            <Users size={14} /> {state.members.length} roommates
+            <Users size={13} /> {state.members.length} roommates
+            <span className="circle-arrow-btn" style={{ width: 26, height: 26 }}>
+              <ArrowUpRight size={14} />
+            </span>
           </button>
         </div>
       </section>
 
-      {/* You owe / You get Card */}
-      <section className="card" aria-label="Your balance">
-        <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12 }}>
-          <div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 4 }}>
-              <span
-                className={`status-badge ${
-                  isGet ? 'badge-get' : isOwe ? 'badge-owe' : 'badge-pending'
-                }`}
-              >
-                {isGet ? (
-                  <>
-                    <ArrowDownLeft size={14} /> You get
-                  </>
-                ) : isOwe ? (
-                  <>
-                    <ArrowUpRight size={14} /> You owe
-                  </>
-                ) : (
-                  <>
-                    <CheckCircle2 size={14} /> Settled
-                  </>
-                )}
-              </span>
-              <span className="t-caption">
-                Paid {formatMoney(activeSummary?.paidPaise || 0, currency)}
-              </span>
-            </div>
-            <div
-              className="t-amount-lg tabular"
+      {/* 2-Column Bento Grid: Balance + Today's Menu */}
+      <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+        {/* Balance Card */}
+        <button
+          type="button"
+          onClick={() => onNavigate('settlement')}
+          aria-label="Open settlement"
+          style={{
+            borderRadius: 22,
+            padding: 14,
+            textAlign: 'left',
+            background: isOwe ? '#FFD6DE' : isGet ? '#A7F3B5' : '#C7B9FF',
+            color: '#141416',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            minHeight: 128,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span
               style={{
-                color: isGet
-                  ? 'var(--get-text)'
-                  : isOwe
-                  ? 'var(--owe-text)'
-                  : 'var(--text-primary)',
+                fontSize: 11.5,
+                fontWeight: 800,
+                padding: '3px 9px',
+                borderRadius: 999,
+                background: '#FFFFFF',
+                color: '#141416',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
               }}
             >
+              {isGet ? (
+                <>
+                  <ArrowDownLeft size={12} /> You get
+                </>
+              ) : isOwe ? (
+                <>
+                  <ArrowUpRight size={12} /> You owe
+                </>
+              ) : (
+                <>
+                  <CheckCircle2 size={12} /> Settled
+                </>
+              )}
+            </span>
+            <span className="circle-arrow-btn" style={{ width: 30, height: 30 }}>
+              <ArrowUpRight size={15} />
+            </span>
+          </div>
+
+          <div style={{ marginTop: 10 }}>
+            <div className="t-amount-lg tabular" style={{ fontSize: 24, color: '#141416' }}>
               <AnimatedNumber
                 valuePaise={Math.abs(balancePaise)}
                 currency={currency}
                 instant={instantNumbers}
               />
             </div>
+            <div style={{ fontSize: 11.5, fontWeight: 600, opacity: 0.8, marginTop: 2 }}>
+              {pendingTransfers.length > 0
+                ? `${pendingTransfers.length} transfer(s) due`
+                : `Paid ${formatMoney(activeSummary?.paidPaise || 0, currency)}`}
+            </div>
           </div>
-          <button
-            type="button"
-            className="btn-pill btn-primary"
-            style={{ minHeight: 48, padding: '0 16px', fontSize: 14 }}
-            onClick={() => onNavigate('settlement')}
-          >
-            {pendingTransfers.length > 0 ? `Settle (${pendingTransfers.length})` : 'Settlement'}
-            <ArrowRight size={16} />
-          </button>
-        </div>
-      </section>
+        </button>
 
-      {/* Today's Menu Strip */}
-      <button
-        type="button"
-        className="card"
-        onClick={() => onNavigate('menu')}
-        aria-label="Open weekly menu"
-        style={{
-          width: '100%',
-          padding: '12px 14px',
-          textAlign: 'left',
-          display: 'flex',
-          flexDirection: 'column',
-          gap: 6,
-        }}
-      >
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <span
-            style={{
-              fontSize: 12.5,
-              fontWeight: 700,
-              color: 'var(--primary-text)',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <UtensilsCrossed size={14} /> TODAY&apos;S MENU ({weekdayKey.toUpperCase()})
-          </span>
-          <span className="t-caption tabular" style={{ fontWeight: 600 }}>
-            {metrics.totalMeals > 0
-              ? `${formatMoney(metrics.mealRatePaise, currency)}/meal • ${metrics.totalMeals} meals`
-              : 'Tap to plan meals'}
-          </span>
-        </div>
-        <div className="t-caption" style={{ color: 'var(--text-primary)' }}>
-          {todayMenu.breakfast || todayMenu.lunch || todayMenu.dinner ? (
-            <>
-              <strong>B:</strong> {todayMenu.breakfast || '—'} • <strong>L:</strong>{' '}
-              {todayMenu.lunch || '—'} • <strong>D:</strong> {todayMenu.dinner || '—'}
-            </>
-          ) : (
-            'No dishes added yet — tap to set breakfast, lunch, or dinner'
-          )}
-        </div>
-      </button>
+        {/* Menu Bento Card */}
+        <button
+          type="button"
+          onClick={() => onNavigate('menu')}
+          aria-label="Open weekly menu"
+          className="bento-yellow"
+          style={{
+            borderRadius: 22,
+            padding: 14,
+            textAlign: 'left',
+            display: 'flex',
+            flexDirection: 'column',
+            justifyContent: 'space-between',
+            minHeight: 128,
+          }}
+        >
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <span
+              style={{
+                fontSize: 11.5,
+                fontWeight: 800,
+                padding: '3px 9px',
+                borderRadius: 999,
+                background: '#141416',
+                color: '#FFFFFF',
+                display: 'inline-flex',
+                alignItems: 'center',
+                gap: 4,
+              }}
+            >
+              <UtensilsCrossed size={11} /> {weekdayKey.toUpperCase()}
+            </span>
+            <span className="circle-arrow-btn" style={{ width: 30, height: 30 }}>
+              <ArrowUpRight size={15} />
+            </span>
+          </div>
 
-      {/* Category Spend Chips */}
+          <div style={{ marginTop: 8 }}>
+            <div style={{ fontWeight: 800, fontSize: 15, color: '#141416' }}>
+              {metrics.totalMeals > 0
+                ? `${formatMoney(metrics.mealRatePaise, currency)}/meal`
+                : 'Plan meals'}
+            </div>
+            <div
+              style={{
+                fontSize: 11.5,
+                fontWeight: 600,
+                color: '#2A2510',
+                marginTop: 2,
+                overflow: 'hidden',
+                display: '-webkit-box',
+                WebkitLineClamp: 2,
+                WebkitBoxOrient: 'vertical',
+              }}
+            >
+              {todayMenu.lunch || todayMenu.dinner || todayMenu.breakfast || 'Tap to set today’s dishes'}
+            </div>
+          </div>
+        </button>
+      </div>
+
+      {/* Color-Blocked Category Tiles (inspired by screenshot 2) */}
       <section aria-label="Category spend">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <h2 className="t-section" style={{ margin: 0 }}>
@@ -348,48 +390,60 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                   aria-label={`${cat.label}: ${formatMoney(totalPaise, currency)}`}
                   style={{
                     flexShrink: 0,
-                    minHeight: 48,
-                    padding: '8px 12px',
-                    borderRadius: 14,
-                    background: 'var(--surface)',
-                    border: '1px solid var(--border)',
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 8,
-                    boxShadow: 'var(--shadow-sm)',
+                    width: 102,
+                    height: 98,
+                    padding: 12,
+                    borderRadius: 20,
+                    background: cat.bgLight,
+                    color: '#141416',
+                    display: 'flex',
+                    flexDirection: 'column',
+                    justifyContent: 'space-between',
+                    alignItems: 'flex-start',
+                    textAlign: 'left',
                   }}
                 >
+                  <div style={{ width: '100%' }}>
+                    <div
+                      style={{
+                        fontSize: 12,
+                        fontWeight: 800,
+                        whiteSpace: 'nowrap',
+                        overflow: 'hidden',
+                        textOverflow: 'ellipsis',
+                      }}
+                    >
+                      {cat.label}
+                    </div>
+                    <div className="tabular" style={{ fontSize: 12, fontWeight: 700, opacity: 0.8 }}>
+                      {formatMoney(totalPaise, currency)}
+                    </div>
+                  </div>
                   <span
                     style={{
                       width: 30,
                       height: 30,
                       borderRadius: 10,
-                      background: cat.bgLight,
-                      color: cat.color,
+                      background: 'rgba(255,255,255,0.65)',
+                      color: '#141416',
                       display: 'inline-flex',
                       alignItems: 'center',
                       justifyContent: 'center',
                     }}
                   >
-                    <CategoryIcon category={cat.id} size={15} />
+                    <CategoryIcon category={cat.id} size={16} />
                   </span>
-                  <div style={{ textAlign: 'left' }}>
-                    <div style={{ fontSize: 12, fontWeight: 600 }}>{cat.label}</div>
-                    <div className="t-caption tabular" style={{ fontWeight: 600 }}>
-                      {formatMoney(totalPaise, currency)}
-                    </div>
-                  </div>
                 </button>
               );
             })}
         </div>
       </section>
 
-      {/* Recent Expenses or Clean Empty State */}
+      {/* Recent Expenses or Playful Empty State */}
       <section aria-label="Recent expenses">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
           <h2 className="t-section" style={{ margin: 0 }}>
-            Recent expenses
+            Recent bills
           </h2>
           {monthExpenses.length > 0 && (
             <button
@@ -397,10 +451,11 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               onClick={() => onNavigate('expenses')}
               style={{
                 minHeight: 36,
-                padding: '0 8px',
-                fontSize: 13,
-                fontWeight: 600,
-                color: 'var(--primary-text)',
+                padding: '0 10px',
+                borderRadius: 999,
+                background: 'var(--surface-subtle)',
+                fontSize: 12.5,
+                fontWeight: 700,
               }}
             >
               See all ({monthExpenses.length})
@@ -409,20 +464,36 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
 
         {last5Expenses.length === 0 ? (
-          <div className="card" style={{ textAlign: 'center', padding: '22px 16px' }}>
-            <div style={{ fontWeight: 700, fontSize: 15.5, marginBottom: 4 }}>
+          <div
+            className="card"
+            style={{
+              textAlign: 'center',
+              padding: '22px 16px',
+              display: 'flex',
+              flexDirection: 'column',
+              alignItems: 'center',
+              gap: 8,
+            }}
+          >
+            <MintStickerMascot size={54} />
+            <div style={{ fontWeight: 800, fontSize: 16 }}>
               No expenses in {formatMonthLabel(state.month)}
             </div>
-            <div className="t-caption" style={{ marginBottom: 14 }}>
-              Tap + Add below to log rent, groceries, or any shared bill in under 10 seconds.
+            <div className="t-caption" style={{ maxWidth: 260 }}>
+              Tap + below to log rent, groceries, or any shared bill in seconds.
             </div>
-            <button type="button" className="btn-pill btn-primary" onClick={onOpenAdd}>
+            <button
+              type="button"
+              className="btn-pill btn-primary"
+              onClick={onOpenAdd}
+              style={{ marginTop: 4 }}
+            >
               <Plus size={18} /> Add first expense
             </button>
           </div>
         ) : (
-          <div className="card" style={{ padding: 6 }}>
-            {last5Expenses.map((exp, idx) => {
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+            {last5Expenses.map((exp) => {
               const payer = state.members.find((m) => m.id === exp.paidBy);
               const catMeta = state.categories.find((c) => c.id === exp.category);
               const splitCount =
@@ -433,24 +504,24 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <button
                   key={exp.id}
                   type="button"
+                  className="card"
                   onClick={() => onEditExpense(exp)}
                   aria-label={`Edit ${exp.title}, ${formatMoney(exp.amountPaise, currency)}`}
                   style={{
                     width: '100%',
-                    minHeight: 56,
-                    padding: '10px 10px',
+                    minHeight: 64,
+                    padding: '10px 12px',
                     display: 'flex',
                     alignItems: 'center',
                     gap: 12,
                     textAlign: 'left',
-                    borderTop: idx > 0 ? '1px solid var(--border)' : undefined,
                   }}
                 >
-                  <CategoryBadge category={exp.category} meta={catMeta} />
+                  <CategoryBadge category={exp.category} meta={catMeta} boxSize={42} />
                   <div style={{ flex: 1, minWidth: 0 }}>
                     <div
                       style={{
-                        fontWeight: 600,
+                        fontWeight: 700,
                         fontSize: 15,
                         whiteSpace: 'nowrap',
                         overflow: 'hidden',
@@ -464,7 +535,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     </div>
                   </div>
                   <div style={{ textAlign: 'right', flexShrink: 0 }}>
-                    <div className="tabular" style={{ fontWeight: 600, fontSize: 15 }}>
+                    <div className="tabular" style={{ fontWeight: 800, fontSize: 15.5 }}>
                       {formatMoney(exp.amountPaise, currency)}
                     </div>
                     <div className="t-caption">{formatShortDate(exp.date)}</div>
@@ -498,9 +569,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 style={{
                   minHeight: 56,
                   padding: '10px 14px',
-                  borderRadius: 14,
-                  border: selected ? '2px solid var(--primary)' : '1px solid var(--border)',
-                  background: selected ? 'var(--primary-soft)' : 'var(--surface)',
+                  borderRadius: 16,
+                  border: selected ? '2px solid var(--text-primary)' : '1px solid var(--border)',
+                  background: selected ? 'var(--surface-subtle)' : 'var(--surface)',
                   display: 'flex',
                   alignItems: 'center',
                   justifyContent: 'space-between',
@@ -509,7 +580,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                 <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
                   <Avatar member={m} size={34} />
                   <div style={{ textAlign: 'left' }}>
-                    <div style={{ fontWeight: 600, fontSize: 15 }}>{m.name}</div>
+                    <div style={{ fontWeight: 700, fontSize: 15 }}>{m.name}</div>
                     <div className="t-caption">
                       {m.role === 'admin' ? `Admin • ${state.room.name}` : 'Roommate'}
                     </div>

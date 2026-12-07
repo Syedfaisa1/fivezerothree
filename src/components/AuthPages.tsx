@@ -27,6 +27,7 @@ import {
   signUpWithPassword,
   updateUserPassword,
 } from '../lib/supabase';
+import { MascotTrio, PeekingEyesMascot } from './PlayfulMascot';
 
 export type AuthView = 'login' | 'signup' | 'forgot' | 'magic' | 'update-password';
 
@@ -215,56 +216,96 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
     width: '100%',
     minHeight: 48,
     padding: '0 14px',
-    borderRadius: 12,
-    border: '1px solid var(--border)',
+    borderRadius: 14,
+    border: '1.5px solid var(--border)',
     background: 'var(--surface-subtle)',
     fontSize: 15,
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 6 }}>
-      {/* Hero Banner */}
-      <div className="card-hero">
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 6 }}>
-          <span style={{ fontWeight: 700, fontSize: 12.5, letterSpacing: '0.04em' }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 4 }}>
+      {/* Playful Bento Hero Card */}
+      <div
+        className="card"
+        style={{
+          padding: '16px 18px 0',
+          borderRadius: 26,
+          overflow: 'hidden',
+          background: 'var(--surface)',
+          display: 'flex',
+          flexDirection: 'column',
+          alignItems: 'center',
+          textAlign: 'center',
+          gap: 10,
+        }}
+      >
+        <div
+          style={{
+            width: '100%',
+            display: 'flex',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <span
+            style={{
+              fontWeight: 800,
+              fontSize: 12,
+              letterSpacing: '0.06em',
+              padding: '4px 10px',
+              borderRadius: 999,
+              background: '#FFD447',
+              color: '#141416',
+            }}
+          >
             ROOMSPLIT
           </span>
           <span
             style={{
               fontSize: 11.5,
-              fontWeight: 600,
-              padding: '2px 9px',
+              fontWeight: 700,
+              padding: '4px 10px',
               borderRadius: 999,
-              background: 'rgba(255,255,255,0.18)',
+              background: isSupabaseConfigured ? '#A7F3B5' : 'var(--surface-subtle)',
+              color: '#141416',
             }}
           >
             {isSupabaseConfigured ? 'Supabase Connected' : 'Local Auth Preview'}
           </span>
         </div>
-        <h1 className="t-title" style={{ margin: 0, color: '#FFFFFF' }}>
-          {view === 'login' && 'Welcome back'}
-          {view === 'signup' && 'Create your account'}
-          {view === 'forgot' && 'Reset password'}
-          {view === 'magic' && 'Sign in with Magic Link'}
-          {view === 'update-password' && 'Set new password'}
-        </h1>
-        <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'rgba(255,255,255,0.9)' }}>
-          {view === 'login' && 'Sign in to split flat expenses & settle up.'}
-          {view === 'signup' && 'Join your roommates or create a new flat.'}
-          {view === 'forgot' && 'Enter your email to receive a password reset link.'}
-          {view === 'magic' && 'We will email a one-tap sign-in link.'}
-          {view === 'update-password' && 'Choose a strong password (min 6 characters).'}
-        </p>
+
+        <MascotTrio size={36} />
+
+        <div>
+          <h1 className="t-title" style={{ margin: 0, fontSize: 25 }}>
+            {view === 'login' && 'Welcome back'}
+            {view === 'signup' && 'Create your account'}
+            {view === 'forgot' && 'Reset password'}
+            {view === 'magic' && 'Magic Link login'}
+            {view === 'update-password' && 'Set new password'}
+          </h1>
+          <p className="t-caption" style={{ margin: '4px 0 0' }}>
+            {view === 'login' && 'Your flat. Your split. Zero drama.'}
+            {view === 'signup' && 'Join your roommates or create a new flat.'}
+            {view === 'forgot' && 'Enter your email for a password reset link.'}
+            {view === 'magic' && 'We will email a one-tap sign-in link.'}
+            {view === 'update-password' && 'Choose a strong password (min 6 characters).'}
+          </p>
+        </div>
+
+        <div style={{ marginTop: 2, lineHeight: 0 }}>
+          <PeekingEyesMascot width={116} />
+        </div>
       </div>
 
       {/* Feedback Alerts */}
       {error && (
-        <div role="alert" className="status-badge badge-owe" style={{ whiteSpace: 'normal', padding: '10px 12px' }}>
+        <div role="alert" className="status-badge badge-owe" style={{ whiteSpace: 'normal', padding: '10px 14px', borderRadius: 14 }}>
           {error}
         </div>
       )}
       {info && (
-        <div role="status" className="status-badge badge-get" style={{ whiteSpace: 'normal', padding: '10px 12px' }}>
+        <div role="status" className="status-badge badge-get" style={{ whiteSpace: 'normal', padding: '10px 14px', borderRadius: 14 }}>
           <CheckCircle2 size={15} /> {info}
         </div>
       )}
@@ -274,7 +315,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="t-caption" style={{ fontWeight: 600 }}>Email</span>
+              <span className="t-caption" style={{ fontWeight: 700 }}>Email</span>
               <input
                 type="email"
                 required
@@ -287,11 +328,11 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
 
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-                <span className="t-caption" style={{ fontWeight: 600 }}>Password</span>
+                <span className="t-caption" style={{ fontWeight: 700 }}>Password</span>
                 <button
                   type="button"
                   onClick={() => switchView('forgot')}
-                  style={{ fontSize: 12.5, fontWeight: 600, color: 'var(--primary-text)' }}
+                  style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--accent-orange)' }}
                 >
                   Forgot password?
                 </button>
@@ -333,7 +374,12 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
 
           <div className="t-caption" style={{ textAlign: 'center' }}>or</div>
 
-          <button type="button" className="btn-pill btn-secondary" onClick={handleGoogleClick}>
+          <button
+            type="button"
+            className="btn-pill"
+            onClick={handleGoogleClick}
+            style={{ background: '#C7B9FF', color: '#141416' }}
+          >
             Continue with Google
           </button>
 
@@ -351,7 +397,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             <button
               type="button"
               onClick={() => switchView('signup')}
-              style={{ fontSize: 13, fontWeight: 700, color: 'var(--primary-text)' }}
+              style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--accent-orange)' }}
             >
               Create account
             </button>
@@ -364,21 +410,19 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <form onSubmit={handleSignupSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="t-caption" style={{ fontWeight: 600 }}>Your Name</span>
-              <div style={{ position: 'relative' }}>
-                <input
-                  type="text"
-                  required
-                  value={name}
-                  onChange={(e) => setName(e.target.value)}
-                  placeholder="Enter your name"
-                  style={inputStyle}
-                />
-              </div>
+              <span className="t-caption" style={{ fontWeight: 700 }}>Your Name</span>
+              <input
+                type="text"
+                required
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                placeholder="Enter your name"
+                style={inputStyle}
+              />
             </label>
 
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="t-caption" style={{ fontWeight: 600 }}>Email</span>
+              <span className="t-caption" style={{ fontWeight: 700 }}>Email</span>
               <input
                 type="email"
                 required
@@ -390,7 +434,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             </label>
 
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="t-caption" style={{ fontWeight: 600 }}>Password (min 6 chars)</span>
+              <span className="t-caption" style={{ fontWeight: 700 }}>Password (min 6 chars)</span>
               <div style={{ position: 'relative' }}>
                 <input
                   type={showPassword ? 'text' : 'password'}
@@ -422,7 +466,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             </label>
 
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="t-caption" style={{ fontWeight: 600 }}>Confirm Password</span>
+              <span className="t-caption" style={{ fontWeight: 700 }}>Confirm Password</span>
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
@@ -443,7 +487,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             <button
               type="button"
               onClick={() => switchView('login')}
-              style={{ fontSize: 13, fontWeight: 700, color: 'var(--primary-text)' }}
+              style={{ fontSize: 13.5, fontWeight: 800, color: 'var(--accent-orange)' }}
             >
               Sign in
             </button>
@@ -463,8 +507,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               alignItems: 'center',
               gap: 6,
               fontSize: 13,
-              fontWeight: 600,
-              color: 'var(--primary-text)',
+              fontWeight: 700,
             }}
           >
             <ArrowLeft size={16} /> Back to Sign In
@@ -472,7 +515,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
 
           <form onSubmit={handleForgotSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="t-caption" style={{ fontWeight: 600 }}>Account Email</span>
+              <span className="t-caption" style={{ fontWeight: 700 }}>Account Email</span>
               <input
                 type="email"
                 required
@@ -512,8 +555,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               alignItems: 'center',
               gap: 6,
               fontSize: 13,
-              fontWeight: 600,
-              color: 'var(--primary-text)',
+              fontWeight: 700,
             }}
           >
             <ArrowLeft size={16} /> Back to Password Sign In
@@ -521,7 +563,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
 
           <form onSubmit={handleMagicLinkSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="t-caption" style={{ fontWeight: 600 }}>Email</span>
+              <span className="t-caption" style={{ fontWeight: 700 }}>Email</span>
               <input
                 type="email"
                 required
@@ -542,7 +584,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
       {view === 'update-password' && (
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <User size={16} color="var(--primary-text)" />
+            <User size={16} />
             <span className="t-caption">
               {resetTargetEmail || email || 'Update your account password'}
             </span>
@@ -550,7 +592,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
 
           <form onSubmit={handleUpdatePasswordSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="t-caption" style={{ fontWeight: 600 }}>New Password (min 6 chars)</span>
+              <span className="t-caption" style={{ fontWeight: 700 }}>New Password (min 6 chars)</span>
               <input
                 type={showPassword ? 'text' : 'password'}
                 required
@@ -561,7 +603,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               />
             </label>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="t-caption" style={{ fontWeight: 600 }}>Confirm New Password</span>
+              <span className="t-caption" style={{ fontWeight: 700 }}>Confirm New Password</span>
               <input
                 type={showPassword ? 'text' : 'password'}
                 required

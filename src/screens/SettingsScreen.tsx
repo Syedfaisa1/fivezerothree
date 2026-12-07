@@ -173,9 +173,9 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       {/* Install on Mobile */}
       <button
         type="button"
-        className="btn-pill btn-primary"
+        className="btn-pill"
         onClick={onOpenInstallGuide}
-        style={{ width: '100%' }}
+        style={{ width: '100%', background: '#FFD447', color: '#141416' }}
       >
         <Download size={18} /> Install RoomSplit on Phone
       </button>

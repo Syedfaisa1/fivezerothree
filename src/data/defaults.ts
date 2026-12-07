@@ -1,25 +1,25 @@
 import { CategoryMeta, DayKey, Member, RoomSplitState, WeeklyMenu } from '../types';
 
 export const MEMBER_PALETTE = [
-  '#0F766E',
-  '#4F46E5',
-  '#B45309',
-  '#BE185D',
-  '#0369A1',
+  '#FF6B35',
+  '#635BFF',
   '#15803D',
+  '#BE185D',
+  '#0284C7',
+  '#B45309',
   '#7C3AED',
-  '#C2410C',
+  '#141416',
 ];
 
 export const DEFAULT_CATEGORIES: CategoryMeta[] = [
-  { id: 'rent', label: 'Rent', color: '#0F766E', bgLight: '#E6F4F1', defaultSplit: 'equal', enabled: true },
-  { id: 'wifi', label: 'Wi-Fi', color: '#0369A1', bgLight: '#E0F2FE', defaultSplit: 'equal', enabled: true },
-  { id: 'maintenance', label: 'Maintenance', color: '#475569', bgLight: '#EDF1F5', defaultSplit: 'equal', enabled: true },
-  { id: 'electricity', label: 'Electricity', color: '#B45309', bgLight: '#FEF3C7', defaultSplit: 'selected', enabled: true },
-  { id: 'water', label: 'Water bill', color: '#0284C7', bgLight: '#E0F2FE', defaultSplit: 'selected', enabled: true },
-  { id: 'vegetables', label: 'Vegetables', color: '#15803D', bgLight: '#DCFCE7', defaultSplit: 'selected', enabled: true },
-  { id: 'drinking_water', label: 'Drinking water', color: '#0E7490', bgLight: '#CFFAFE', defaultSplit: 'selected', enabled: true },
-  { id: 'meals', label: 'Meals', color: '#C2410C', bgLight: '#FFEDD5', defaultSplit: 'meals', enabled: true },
+  { id: 'rent', label: 'Rent', color: '#141416', bgLight: '#FF7A45', defaultSplit: 'equal', enabled: true },
+  { id: 'wifi', label: 'Wi-Fi', color: '#141416', bgLight: '#C7B9FF', defaultSplit: 'equal', enabled: true },
+  { id: 'maintenance', label: 'Maintenance', color: '#141416', bgLight: '#FFE066', defaultSplit: 'equal', enabled: true },
+  { id: 'electricity', label: 'Electricity', color: '#141416', bgLight: '#BAE6FD', defaultSplit: 'selected', enabled: true },
+  { id: 'water', label: 'Water bill', color: '#141416', bgLight: '#A5C9FF', defaultSplit: 'selected', enabled: true },
+  { id: 'vegetables', label: 'Vegetables', color: '#141416', bgLight: '#A7F3B5', defaultSplit: 'selected', enabled: true },
+  { id: 'drinking_water', label: 'Drinking water', color: '#141416', bgLight: '#D9F99D', defaultSplit: 'selected', enabled: true },
+  { id: 'meals', label: 'Meals', color: '#141416', bgLight: '#FFD6E0', defaultSplit: 'meals', enabled: true },
 ];
 
 export const DAY_KEYS: { key: DayKey; short: string; full: string }[] = [

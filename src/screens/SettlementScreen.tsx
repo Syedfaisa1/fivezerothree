@@ -177,10 +177,11 @@ export const SettlementScreen: React.FC<SettlementScreenProps> = ({
               return (
                 <div
                   key={tr.id}
-                  className="card"
                   style={{
-                    padding: 14,
-                    opacity: isPaid ? 0.78 : 1,
+                    padding: 16,
+                    borderRadius: 22,
+                    background: isPaid ? '#A7F3B5' : '#C7B9FF',
+                    color: '#141416',
                     display: 'flex',
                     flexDirection: 'column',
                     gap: 12,
@@ -220,16 +221,28 @@ export const SettlementScreen: React.FC<SettlementScreenProps> = ({
                   <div style={{ display: 'flex', gap: 8 }}>
                     <button
                       type="button"
-                      className="btn-pill btn-primary"
-                      style={{ flex: 1, minHeight: 48, fontSize: 14 }}
+                      className="btn-pill"
+                      style={{
+                        flex: 1,
+                        minHeight: 48,
+                        fontSize: 14,
+                        background: '#141416',
+                        color: '#FFFFFF',
+                      }}
                       onClick={() => setUpiTransfer(tr)}
                     >
                       <Smartphone size={16} /> Pay via UPI
                     </button>
                     <button
                       type="button"
-                      className="btn-pill btn-secondary"
-                      style={{ flex: 1, minHeight: 48, fontSize: 14 }}
+                      className="btn-pill"
+                      style={{
+                        flex: 1,
+                        minHeight: 48,
+                        fontSize: 14,
+                        background: '#FFFFFF',
+                        color: '#141416',
+                      }}
                       onClick={() => onToggleTransferPaid(tr.id)}
                     >
                       <CheckCircle2 size={16} /> {isPaid ? 'Unmark paid' : 'Mark as paid'}

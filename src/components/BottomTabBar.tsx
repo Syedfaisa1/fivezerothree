@@ -26,7 +26,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
         aria-label="Home"
         onClick={() => onNavigate('home')}
       >
-        <Home size={21} strokeWidth={activeScreen === 'home' ? 2.4 : 1.9} />
+        <Home size={19} strokeWidth={activeScreen === 'home' ? 2.4 : 2} />
         <span>Home</span>
       </button>
 
@@ -37,8 +37,8 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
         aria-label="Expenses"
         onClick={() => onNavigate('expenses')}
       >
-        <ReceiptText size={21} strokeWidth={activeScreen === 'expenses' ? 2.4 : 1.9} />
-        <span>Expenses</span>
+        <ReceiptText size={19} strokeWidth={activeScreen === 'expenses' ? 2.4 : 2} />
+        <span>Bills</span>
       </button>
 
       <div className="nav-add-wrap">
@@ -48,7 +48,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
           aria-label="Add expense"
           onClick={onOpenAdd}
         >
-          <Plus size={26} strokeWidth={2.5} />
+          <Plus size={25} strokeWidth={2.8} />
         </button>
         <span className="nav-add-label">Add</span>
       </div>
@@ -60,7 +60,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
         aria-label="Menu"
         onClick={() => onNavigate('menu')}
       >
-        <UtensilsCrossed size={21} strokeWidth={activeScreen === 'menu' ? 2.4 : 1.9} />
+        <UtensilsCrossed size={19} strokeWidth={activeScreen === 'menu' ? 2.4 : 2} />
         <span>Menu</span>
       </button>
 
@@ -71,7 +71,7 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
         aria-label="More screens"
         onClick={() => onNavigate('more')}
       >
-        <LayoutGrid size={21} strokeWidth={isMoreActive ? 2.4 : 1.9} />
+        <LayoutGrid size={19} strokeWidth={isMoreActive ? 2.4 : 2} />
         <span>More</span>
       </button>
     </nav>

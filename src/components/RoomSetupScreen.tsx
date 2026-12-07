@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowRight, Plus, Trash2, Users } from 'lucide-react';
-import { createMemberObject } from '../data/defaults';
+import { ArrowRight, Plus, Trash2 } from 'lucide-react';
+import { createMemberObject, MEMBER_PALETTE } from '../data/defaults';
 import { Member } from '../types';
+import { MintStickerMascot } from './PlayfulMascot';
 
 interface RoomSetupScreenProps {
   onComplete: (roomName: string, members: Member[]) => void;
@@ -52,21 +53,42 @@ export const RoomSetupScreen: React.FC<RoomSetupScreenProps> = ({ onComplete }) 
       style={{
         display: 'flex',
         flexDirection: 'column',
-        gap: 16,
-        paddingTop: 8,
+        gap: 14,
+        paddingTop: 4,
       }}
     >
-      <div className="card-hero">
-        <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 6 }}>
-          <Users size={20} />
-          <span style={{ fontWeight: 700, fontSize: 13 }}>WELCOME TO ROOMSPLIT</span>
+      <div
+        className="bento-lavender"
+        style={{
+          borderRadius: 26,
+          display: 'flex',
+          alignItems: 'center',
+          justifyContent: 'space-between',
+          gap: 12,
+        }}
+      >
+        <div>
+          <span
+            style={{
+              fontSize: 11,
+              fontWeight: 800,
+              letterSpacing: '0.05em',
+              padding: '3px 9px',
+              borderRadius: 999,
+              background: '#FFFFFF',
+              color: '#141416',
+            }}
+          >
+            WELCOME TO ROOMSPLIT
+          </span>
+          <h1 className="t-title" style={{ margin: '8px 0 4px', color: '#141416' }}>
+            Set up your flat
+          </h1>
+          <p style={{ margin: 0, fontSize: 13, color: '#2E2B3D' }}>
+            Add your flatmates — edit or add more anytime.
+          </p>
         </div>
-        <h1 className="t-title" style={{ margin: 0, color: '#FFFFFF' }}>
-          Set up your flat
-        </h1>
-        <p style={{ margin: '6px 0 0', fontSize: 13.5, color: 'rgba(255,255,255,0.9)' }}>
-          Enter your room name and roommates. You can add, edit, or remove anyone later.
-        </p>
+        <MintStickerMascot size={58} />
       </div>
 
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -83,8 +105,8 @@ export const RoomSetupScreen: React.FC<RoomSetupScreenProps> = ({ onComplete }) 
             style={{
               minHeight: 48,
               padding: '0 14px',
-              borderRadius: 12,
-              border: '1px solid var(--border)',
+              borderRadius: 14,
+              border: '1.5px solid var(--border)',
               background: 'var(--surface-subtle)',
               fontSize: 15,
             }}
@@ -95,8 +117,9 @@ export const RoomSetupScreen: React.FC<RoomSetupScreenProps> = ({ onComplete }) 
           <span className="t-section">Roommates ({rows.length})</span>
           <button
             type="button"
-            className="btn-sm-pill btn-secondary"
+            className="btn-sm-pill"
             onClick={addRow}
+            style={{ background: '#FFD447', color: '#141416' }}
           >
             <Plus size={15} /> Add roommate
           </button>
@@ -108,8 +131,9 @@ export const RoomSetupScreen: React.FC<RoomSetupScreenProps> = ({ onComplete }) 
               key={idx}
               style={{
                 padding: 10,
-                borderRadius: 12,
+                borderRadius: 16,
                 background: 'var(--surface-subtle)',
+                borderLeft: `5px solid ${MEMBER_PALETTE[idx % MEMBER_PALETTE.length]}`,
                 display: 'flex',
                 flexDirection: 'column',
                 gap: 6,
@@ -132,7 +156,7 @@ export const RoomSetupScreen: React.FC<RoomSetupScreenProps> = ({ onComplete }) 
                     flex: 1,
                     minHeight: 44,
                     padding: '0 12px',
-                    borderRadius: 10,
+                    borderRadius: 12,
                     border: '1px solid var(--border)',
                     background: 'var(--surface)',
                     fontSize: 14.5,
@@ -164,7 +188,7 @@ export const RoomSetupScreen: React.FC<RoomSetupScreenProps> = ({ onComplete }) 
                 style={{
                   minHeight: 38,
                   padding: '0 12px',
-                  borderRadius: 10,
+                  borderRadius: 12,
                   border: '1px solid var(--border)',
                   background: 'var(--surface)',
                   fontSize: 13,
@@ -177,14 +201,8 @@ export const RoomSetupScreen: React.FC<RoomSetupScreenProps> = ({ onComplete }) 
         {error && (
           <div
             role="alert"
-            style={{
-              padding: '8px 12px',
-              borderRadius: 10,
-              background: 'var(--owe-bg)',
-              color: 'var(--owe-text)',
-              fontSize: 13,
-              fontWeight: 600,
-            }}
+            className="status-badge badge-owe"
+            style={{ whiteSpace: 'normal', padding: '10px 12px', borderRadius: 12 }}
           >
             {error}
           </div>

@@ -2,8 +2,8 @@ import React from 'react';
 import {
   Activity,
   ArrowLeftRight,
+  ArrowUpRight,
   BarChart3,
-  ChevronRight,
   Settings,
   Users,
 } from 'lucide-react';
@@ -32,44 +32,44 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
     subtitle: string;
     badge: string;
     icon: React.ReactNode;
-    accent: string;
+    cardBg: string;
   }[] = [
     {
       id: 'settlement',
       title: 'Settlement',
       subtitle: 'Minimum transfers, UPI pay & close month',
       badge: `${pendingCount} pending`,
-      icon: <ArrowLeftRight size={20} />,
-      accent: '#15803D',
+      icon: <ArrowLeftRight size={18} />,
+      cardBg: '#A7F3B5',
     },
     {
       id: 'members',
       title: 'Roommates',
       subtitle: 'Add, edit, or view each roommate balance',
       badge: `${state.members.length} members`,
-      icon: <Users size={20} />,
-      accent: '#4F46E5',
+      icon: <Users size={18} />,
+      cardBg: '#C7B9FF',
     },
     {
       id: 'reports',
       title: 'Reports',
       subtitle: 'Charts, PDF/CSV export & WhatsApp share',
       badge: formatMoney(metrics.totalSpendPaise, currency),
-      icon: <BarChart3 size={20} />,
-      accent: '#0369A1',
+      icon: <BarChart3 size={18} />,
+      cardBg: '#FFD447',
     },
     {
       id: 'settings',
       title: 'Settings',
-      subtitle: 'Install app, invite code, theme & categories',
+      subtitle: 'Account, install app, theme & categories',
       badge: state.settings.theme === 'dark' ? 'Dark' : 'Light',
-      icon: <Settings size={20} />,
-      accent: '#475569',
+      icon: <Settings size={18} />,
+      cardBg: '#FF7A45',
     },
   ];
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+    <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
       <header>
         <h1 className="t-title" style={{ margin: 0 }}>
           More
@@ -77,32 +77,36 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
         <div className="t-caption">{state.room.name} • Balances, reports &amp; settings</div>
       </header>
 
+      {/* Stacked Color-Blocked Cards (inspired by screenshot 5) */}
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
         {items.map((item) => (
           <button
             key={item.id}
             type="button"
-            className="card"
             onClick={() => onNavigate(item.id)}
             style={{
               width: '100%',
-              minHeight: 72,
-              padding: '12px 14px',
+              minHeight: 82,
+              padding: '14px 16px',
+              borderRadius: 22,
+              background: item.cardBg,
+              color: '#141416',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
               gap: 12,
               textAlign: 'left',
+              boxShadow: 'var(--shadow-sm)',
             }}
           >
             <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
               <span
                 style={{
-                  width: 42,
-                  height: 42,
-                  borderRadius: 12,
-                  background: 'var(--primary-soft)',
-                  color: item.accent,
+                  width: 40,
+                  height: 40,
+                  borderRadius: 999,
+                  background: '#141416',
+                  color: '#FFFFFF',
                   display: 'inline-flex',
                   alignItems: 'center',
                   justifyContent: 'center',
@@ -112,23 +116,26 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
                 {item.icon}
               </span>
               <div>
-                <div style={{ fontWeight: 700, fontSize: 15.5 }}>{item.title}</div>
-                <div className="t-caption">{item.subtitle}</div>
+                <div style={{ fontWeight: 800, fontSize: 16 }}>{item.title}</div>
+                <div style={{ fontSize: 12, fontWeight: 600, opacity: 0.78 }}>{item.subtitle}</div>
               </div>
             </div>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexShrink: 0 }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
               <span
                 style={{
-                  fontSize: 12,
-                  fontWeight: 600,
-                  padding: '3px 8px',
+                  fontSize: 11.5,
+                  fontWeight: 800,
+                  padding: '4px 9px',
                   borderRadius: 999,
-                  background: 'var(--surface-subtle)',
+                  background: 'rgba(255,255,255,0.75)',
+                  color: '#141416',
                 }}
               >
                 {item.badge}
               </span>
-              <ChevronRight size={18} color="var(--text-secondary)" aria-hidden="true" />
+              <span className="circle-arrow-btn" style={{ width: 32, height: 32 }}>
+                <ArrowUpRight size={16} />
+              </span>
             </div>
           </button>
         ))}
@@ -137,7 +144,7 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
       {/* Activity Feed */}
       <section className="card" aria-label="Activity feed" style={{ padding: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginBottom: 8 }}>
-          <Activity size={16} color="var(--primary-text)" />
+          <Activity size={16} />
           <h2 className="t-section" style={{ margin: 0 }}>
             Recent activity
           </h2>
@@ -154,8 +161,8 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
                   key={item.id}
                   className="t-caption"
                   style={{
-                    padding: '6px 10px',
-                    borderRadius: 10,
+                    padding: '7px 10px',
+                    borderRadius: 12,
                     background: 'var(--surface-subtle)',
                   }}
                 >

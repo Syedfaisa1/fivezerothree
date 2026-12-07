@@ -172,18 +172,19 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
           {/* Big Amount Display */}
           <div
             style={{
-              padding: '8px 14px',
-              borderRadius: 14,
-              background: 'var(--surface-subtle)',
+              padding: '10px 16px',
+              borderRadius: 18,
+              background: '#FFD447',
+              color: '#141416',
               display: 'flex',
               alignItems: 'center',
               justifyContent: 'space-between',
             }}
           >
-            <span className="t-caption" style={{ fontWeight: 600 }}>
-              Amount
+            <span style={{ fontSize: 12.5, fontWeight: 800 }}>
+              AMOUNT
             </span>
-            <div className="t-amount-lg tabular" style={{ color: 'var(--primary-text)' }}>
+            <div className="t-amount-lg tabular" style={{ color: '#141416' }}>
               {symbol}
               {new Intl.NumberFormat('en-IN').format(numericRupees)}
             </div>

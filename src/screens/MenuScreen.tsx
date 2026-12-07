@@ -81,21 +81,21 @@ export const MenuScreen: React.FC<MenuScreenProps> = ({
       </header>
 
       {/* Running Meal Rate Card */}
-      <section className="card" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+      <section className="bento-yellow" style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
         <div>
-          <div className="t-caption" style={{ fontWeight: 600 }}>
-            Running meal rate
+          <div style={{ fontSize: 12, fontWeight: 800, opacity: 0.8 }}>
+            RUNNING MEAL RATE
           </div>
-          <div className="t-amount-lg tabular" style={{ color: 'var(--primary-text)', marginTop: 2 }}>
+          <div className="t-amount-lg tabular" style={{ color: '#141416', marginTop: 2 }}>
             {formatMoney(metrics.mealRatePaise, currency)}
-            <span className="t-caption" style={{ fontWeight: 500 }}> / meal</span>
+            <span style={{ fontSize: 13, fontWeight: 600 }}> / meal</span>
           </div>
         </div>
         <div style={{ textAlign: 'right' }}>
-          <div className="tabular" style={{ fontWeight: 700, fontSize: 16 }}>
+          <div className="tabular" style={{ fontWeight: 800, fontSize: 16, color: '#141416' }}>
             {metrics.totalMeals} meals
           </div>
-          <div className="t-caption">
+          <div style={{ fontSize: 12, fontWeight: 600, opacity: 0.8 }}>
             {formatMoney(metrics.mealsSpendPaise, currency)} Meals spend
           </div>
         </div>
