@@ -6,7 +6,7 @@ alter table public.members
 
 -- Backfill tokens only for currently unclaimed profiles
 update public.members
-set claim_token = encode(gen_random_bytes(16), 'hex')
+set claim_token = replace(gen_random_uuid()::text, '-', '')
 where user_id is null and claim_token is null;
 
 -- Helper: get current authenticated user's member.id in a room
@@ -61,7 +61,7 @@ begin
       coalesce(v_item->>'color', '#FF6B35'),
       coalesce(v_item->>'upiId', ''),
       case when v_idx = 0 then 'admin' else 'member' end,
-      case when v_idx = 0 then null else encode(gen_random_bytes(16), 'hex') end
+      case when v_idx = 0 then null else replace(gen_random_uuid()::text, '-', '') end
     );
     v_idx := v_idx + 1;
   end loop;
@@ -142,7 +142,7 @@ begin
     raise exception 'Cannot revoke the admin profile';
   end if;
 
-  v_new_token := encode(gen_random_bytes(16), 'hex');
+  v_new_token := replace(gen_random_uuid()::text, '-', '');
 
   update public.members
   set user_id = null,

@@ -366,7 +366,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
       >
         {qrMember && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {qrMember.claimed || !qrMember.claimToken ? (
+            {qrMember.claimed ? (
               <div className="bento-mint" style={{ borderRadius: 18, textAlign: 'center' }}>
                 <ShieldCheck size={28} style={{ margin: '0 auto 6px' }} />
                 <div style={{ fontWeight: 800, fontSize: 15 }}>
@@ -374,6 +374,16 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                 </div>
                 <div style={{ fontSize: 12.5, opacity: 0.85, marginTop: 4 }}>
                   Their previous QR code has been invalidated for security.
+                </div>
+              </div>
+            ) : !qrMember.claimToken ? (
+              <div className="bento-yellow" style={{ borderRadius: 18, textAlign: 'center' }}>
+                <QrCode size={28} style={{ margin: '0 auto 6px' }} />
+                <div style={{ fontWeight: 800, fontSize: 15 }}>
+                  No QR generated for {qrMember.name} yet
+                </div>
+                <div style={{ fontSize: 12.5, opacity: 0.85, marginTop: 4 }}>
+                  Tap below to generate their single-use invite QR.
                 </div>
               </div>
             ) : (
