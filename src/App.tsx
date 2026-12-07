@@ -104,7 +104,17 @@ export const App: React.FC = () => {
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState<CategoryId | 'all'>('all');
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
-  const [installSheetOpen, setInstallSheetOpen] = useState(false);
+  const [installSheetOpen, setInstallSheetOpen] = useState(() => {
+    if (typeof window === 'undefined') return false;
+    const params = new URLSearchParams(window.location.search);
+    if (params.get('install') === '1') {
+      const cleanUrl = new URL(window.location.href);
+      cleanUrl.searchParams.delete('install');
+      window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
+      return true;
+    }
+    return false;
+  });
   const [deferredInstallPrompt, setDeferredInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [isOnline, setIsOnline] = useState(() =>

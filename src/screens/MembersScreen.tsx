@@ -5,6 +5,7 @@ import {
   ArrowUpRight,
   CheckCircle2,
   Copy,
+  Download,
   Pencil,
   Plus,
   QrCode,
@@ -46,6 +47,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [qrMemberId, setQrMemberId] = useState<MemberId | null>(null);
+  const [qrTab, setQrTab] = useState<'download' | 'room'>('room');
   const [nameInput, setNameInput] = useState('');
   const [upiInput, setUpiInput] = useState('');
   const [regenBusy, setRegenBusy] = useState(false);
@@ -80,10 +82,11 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
     setSheetOpen(false);
   };
 
-  const qrLink =
-    qrMember?.claimToken && typeof window !== 'undefined'
-      ? `${window.location.origin}/?claim=${encodeURIComponent(qrMember.claimToken)}`
-      : '';
+  const origin = typeof window !== 'undefined' ? window.location.origin : '';
+  const installLink = origin ? `${origin}/?install=1` : '';
+  const qrLink = qrMember?.claimToken && origin
+    ? `${origin}/?claim=${encodeURIComponent(qrMember.claimToken)}`
+    : '';
 
   return (
     <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -237,7 +240,10 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                   {isAdmin && m.role !== 'admin' && (
                     <button
                       type="button"
-                      onClick={() => setQrMemberId(m.id)}
+                      onClick={() => {
+                        setQrTab('room');
+                        setQrMemberId(m.id);
+                      }}
                       aria-label={`QR access for ${m.name}`}
                       style={{
                         minHeight: 34,
@@ -365,8 +371,78 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
         }
       >
         {qrMember && (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-            {qrMember.claimed ? (
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+            {/* Two Pills: Download App first, Join via Room QR below */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+              <button
+                type="button"
+                className="btn-sm-pill"
+                onClick={() => setQrTab('download')}
+                aria-pressed={qrTab === 'download'}
+                style={{
+                  width: '100%',
+                  minHeight: 42,
+                  background: qrTab === 'download' ? '#FFD447' : 'var(--surface-subtle)',
+                  color: qrTab === 'download' ? '#141416' : 'var(--text-primary)',
+                  border: qrTab === 'download' ? '2px solid #141416' : '1px solid var(--border)',
+                }}
+              >
+                <Download size={15} /> 1. Download App QR (for new phone)
+              </button>
+
+              <button
+                type="button"
+                className="btn-sm-pill"
+                onClick={() => setQrTab('room')}
+                aria-pressed={qrTab === 'room'}
+                style={{
+                  width: '100%',
+                  minHeight: 42,
+                  background: qrTab === 'room' ? '#141416' : 'var(--surface-subtle)',
+                  color: qrTab === 'room' ? '#FFFFFF' : 'var(--text-primary)',
+                  border: qrTab === 'room' ? '2px solid #141416' : '1px solid var(--border)',
+                }}
+              >
+                <QrCode size={15} /> 2. Join {qrMember.name}&apos;s Room QR
+              </button>
+            </div>
+
+            {qrTab === 'download' ? (
+              <>
+                <div className="t-caption" style={{ textAlign: 'center' }}>
+                  Ask {qrMember.name} to scan this first to open &amp; install RoomSplit.
+                </div>
+                <QrCodeBox value={installLink} size={175} label="Download RoomSplit App QR" />
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <button
+                    type="button"
+                    className="btn-pill btn-secondary"
+                    style={{ flex: 1 }}
+                    onClick={() => {
+                      navigator.clipboard?.writeText(installLink).catch(() => undefined);
+                      onNotify('Copied app download link');
+                    }}
+                  >
+                    <Copy size={16} /> Copy App Link
+                  </button>
+                  <button
+                    type="button"
+                    className="btn-pill btn-primary"
+                    style={{ flex: 1 }}
+                    onClick={() => {
+                      const msg = `Install RoomSplit on your phone first:\n${installLink}`;
+                      window.open(
+                        `https://wa.me/?text=${encodeURIComponent(msg)}`,
+                        '_blank',
+                        'noopener,noreferrer'
+                      );
+                    }}
+                  >
+                    <Share2 size={16} /> WhatsApp
+                  </button>
+                </div>
+              </>
+            ) : qrMember.claimed ? (
               <div className="bento-mint" style={{ borderRadius: 18, textAlign: 'center' }}>
                 <ShieldCheck size={28} style={{ margin: '0 auto 6px' }} />
                 <div style={{ fontWeight: 800, fontSize: 15 }}>
@@ -388,7 +464,10 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
               </div>
             ) : (
               <>
-                <QrCodeBox value={qrLink} size={190} label={`Invite QR for ${qrMember.name}`} />
+                <div className="t-caption" style={{ textAlign: 'center' }}>
+                  Existing user? Open RoomSplit → <strong>Join via QR</strong> and scan this.
+                </div>
+                <QrCodeBox value={qrLink} size={175} label={`Invite QR for ${qrMember.name}`} />
 
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
@@ -421,24 +500,26 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
               </>
             )}
 
-            <button
-              type="button"
-              className="btn-pill btn-secondary"
-              disabled={regenBusy}
-              style={{ color: 'var(--owe-text)' }}
-              onClick={async () => {
-                setRegenBusy(true);
-                await onRegenerateQr(qrMember.id);
-                setRegenBusy(false);
-              }}
-            >
-              <RefreshCw size={16} />{' '}
-              {regenBusy
-                ? 'Generating...'
-                : qrMember.claimed
-                ? 'Revoke Access & Generate New QR'
-                : 'Regenerate New QR'}
-            </button>
+            {qrTab === 'room' && (
+              <button
+                type="button"
+                className="btn-pill btn-secondary"
+                disabled={regenBusy}
+                style={{ color: 'var(--owe-text)' }}
+                onClick={async () => {
+                  setRegenBusy(true);
+                  await onRegenerateQr(qrMember.id);
+                  setRegenBusy(false);
+                }}
+              >
+                <RefreshCw size={16} />{' '}
+                {regenBusy
+                  ? 'Generating...'
+                  : qrMember.claimed
+                  ? 'Revoke Access & Generate New QR'
+                  : 'Regenerate New QR'}
+              </button>
+            )}
           </div>
         )}
       </BottomSheet>
