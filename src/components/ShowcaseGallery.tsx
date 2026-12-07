@@ -141,10 +141,6 @@ const ShowcasePhone: React.FC<PhoneFrameProps> = ({
     <div className="showcase-item">
       <span className="showcase-label">{label}</span>
       <div className="phone-shell phone-shell-showcase" data-theme={theme}>
-        <div className="safe-top-bar">
-          <span>{themedState.room.name || 'RoomSplit'}</span>
-          <span>{formatMonthLabel(themedState.month)}</span>
-        </div>
         <main className="screen-scroll">{renderScreen()}</main>
         <BottomTabBar activeScreen={screen} onNavigate={noop} onOpenAdd={noop} />
         {addSheetOpen && (

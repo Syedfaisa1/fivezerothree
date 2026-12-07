@@ -243,7 +243,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
           style={{
             width: '100%',
             display: 'flex',
-            justifyContent: 'space-between',
+            justifyContent: 'center',
             alignItems: 'center',
           }}
         >
@@ -252,25 +252,13 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               fontWeight: 800,
               fontSize: 12,
               letterSpacing: '0.06em',
-              padding: '4px 10px',
+              padding: '4px 12px',
               borderRadius: 999,
               background: '#FFD447',
               color: '#141416',
             }}
           >
             ROOMSPLIT
-          </span>
-          <span
-            style={{
-              fontSize: 11.5,
-              fontWeight: 700,
-              padding: '4px 10px',
-              borderRadius: 999,
-              background: isSupabaseConfigured ? '#A7F3B5' : 'var(--surface-subtle)',
-              color: '#141416',
-            }}
-          >
-            {isSupabaseConfigured ? 'Supabase Connected' : 'Local Auth Preview'}
           </span>
         </div>
 

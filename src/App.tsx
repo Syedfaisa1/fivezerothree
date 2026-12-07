@@ -1003,15 +1003,17 @@ export const App: React.FC = () => {
         <ShowcaseGallery state={state} />
       ) : (
         <div className="phone-shell" data-theme={resolvedTheme}>
-          <div className="safe-top-bar">
-            <span>{state.room.name || 'RoomSplit'}</span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
-              {!isOnline && <WifiOff size={13} color="var(--pending-text)" />}
-              {formatMonthLabel(state.month)}
-            </span>
-          </div>
-
-          <main className="screen-scroll">{renderActiveScreen()}</main>
+          <main className="screen-scroll">
+            {!isOnline && (
+              <div
+                className="status-badge badge-pending"
+                style={{ alignSelf: 'center', marginBottom: 4 }}
+              >
+                <WifiOff size={13} /> Offline mode — changes will sync automatically
+              </div>
+            )}
+            {renderActiveScreen()}
+          </main>
 
           {showAppChrome && (
             <BottomTabBar
