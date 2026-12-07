@@ -44,7 +44,6 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
   const [sheetOpen, setSheetOpen] = useState(false);
   const [editingMember, setEditingMember] = useState<Member | null>(null);
   const [qrMemberId, setQrMemberId] = useState<MemberId | null>(null);
-  const [qrTab, setQrTab] = useState<'download' | 'room' | null>(null);
   const [nameInput, setNameInput] = useState('');
   const [upiInput, setUpiInput] = useState('');
   const [regenBusy, setRegenBusy] = useState(false);
@@ -80,7 +79,6 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
   };
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const installLink = origin ? `${origin}/?install=1` : '';
   const qrLink = qrMember?.claimToken && origin
     ? `${origin}/?claim=${encodeURIComponent(qrMember.claimToken)}`
     : '';
@@ -237,10 +235,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                   {isAdmin && m.role !== 'admin' && (
                     <button
                       type="button"
-                      onClick={() => {
-                        setQrTab(null);
-                        setQrMemberId(m.id);
-                      }}
+                      onClick={() => setQrMemberId(m.id)}
                       aria-label={`QR access for ${m.name}`}
                       style={{
                         minHeight: 34,
@@ -369,53 +364,36 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
       >
         {qrMember && (
           <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            {/* Two Pills side-by-side: only show QR code after the admin taps a pill */}
-            <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 8 }}>
-              <button
-                type="button"
-                className="btn-sm-pill"
-                onClick={() => setQrTab((prev) => (prev === 'download' ? null : 'download'))}
-                aria-pressed={qrTab === 'download'}
-                style={{
-                  width: '100%',
-                  minHeight: 42,
-                  background: qrTab === 'download' ? '#FFD447' : 'var(--surface-subtle)',
-                  color: qrTab === 'download' ? '#141416' : 'var(--text-primary)',
-                  border: qrTab === 'download' ? '2px solid #141416' : '1px solid var(--border)',
-                }}
-              >
-                <QrCode size={15} /> Download App
-              </button>
-
-              <button
-                type="button"
-                className="btn-sm-pill"
-                onClick={() => setQrTab((prev) => (prev === 'room' ? null : 'room'))}
-                aria-pressed={qrTab === 'room'}
-                style={{
-                  width: '100%',
-                  minHeight: 42,
-                  background: qrTab === 'room' ? '#141416' : 'var(--surface-subtle)',
-                  color: qrTab === 'room' ? '#FFFFFF' : 'var(--text-primary)',
-                  border: qrTab === 'room' ? '2px solid #141416' : '1px solid var(--border)',
-                }}
-              >
-                <QrCode size={15} /> Join Room
-              </button>
-            </div>
-
-            {qrTab === 'download' && (
-              <>
-                <div className="t-caption" style={{ textAlign: 'center' }}>
-                  Ask {qrMember.name} to scan this QR to open &amp; download RoomSplit on their phone.
+            {qrMember.claimed ? (
+              <div className="bento-mint" style={{ borderRadius: 18, textAlign: 'center' }}>
+                <ShieldCheck size={28} style={{ margin: '0 auto 6px' }} />
+                <div style={{ fontWeight: 800, fontSize: 15 }}>
+                  {qrMember.name} is already connected
                 </div>
-                <QrCodeBox value={installLink} size={175} label="Download RoomSplit App QR" />
+                <div style={{ fontSize: 12.5, opacity: 0.85, marginTop: 4 }}>
+                  Their previous QR code has been invalidated for security.
+                </div>
+              </div>
+            ) : !qrMember.claimToken ? (
+              <div className="bento-yellow" style={{ borderRadius: 18, textAlign: 'center' }}>
+                <QrCode size={28} style={{ margin: '0 auto 6px' }} />
+                <div style={{ fontWeight: 800, fontSize: 15 }}>
+                  No QR generated for {qrMember.name} yet
+                </div>
+                <div style={{ fontSize: 12.5, opacity: 0.85, marginTop: 4 }}>
+                  Tap below to generate their single-use invite QR.
+                </div>
+              </div>
+            ) : (
+              <>
+                <QrCodeBox value={qrLink} size={175} label={`Invite QR for ${qrMember.name}`} />
+
                 <button
                   type="button"
                   className="btn-pill btn-primary"
                   style={{ width: '100%' }}
                   onClick={() => {
-                    const msg = `Install RoomSplit on your phone first:\n${installLink}`;
+                    const msg = `Join *${state.room.name}* on RoomSplit as *${qrMember.name}*:\n${qrLink}`;
                     window.open(
                       `https://wa.me/?text=${encodeURIComponent(msg)}`,
                       '_blank',
@@ -428,73 +406,24 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
               </>
             )}
 
-            {qrTab === 'room' && (
-              qrMember.claimed ? (
-                <div className="bento-mint" style={{ borderRadius: 18, textAlign: 'center' }}>
-                  <ShieldCheck size={28} style={{ margin: '0 auto 6px' }} />
-                  <div style={{ fontWeight: 800, fontSize: 15 }}>
-                    {qrMember.name} is already connected
-                  </div>
-                  <div style={{ fontSize: 12.5, opacity: 0.85, marginTop: 4 }}>
-                    Their previous QR code has been invalidated for security.
-                  </div>
-                </div>
-              ) : !qrMember.claimToken ? (
-                <div className="bento-yellow" style={{ borderRadius: 18, textAlign: 'center' }}>
-                  <QrCode size={28} style={{ margin: '0 auto 6px' }} />
-                  <div style={{ fontWeight: 800, fontSize: 15 }}>
-                    No QR generated for {qrMember.name} yet
-                  </div>
-                  <div style={{ fontSize: 12.5, opacity: 0.85, marginTop: 4 }}>
-                    Tap below to generate their single-use invite QR.
-                  </div>
-                </div>
-              ) : (
-                <>
-                  <div className="t-caption" style={{ textAlign: 'center' }}>
-                    Existing user? Open RoomSplit → <strong>Join via QR</strong> and scan this.
-                  </div>
-                  <QrCodeBox value={qrLink} size={175} label={`Invite QR for ${qrMember.name}`} />
-
-                  <button
-                    type="button"
-                    className="btn-pill btn-primary"
-                    style={{ width: '100%' }}
-                    onClick={() => {
-                      const msg = `Join *${state.room.name}* on RoomSplit as *${qrMember.name}*:\n${qrLink}`;
-                      window.open(
-                        `https://wa.me/?text=${encodeURIComponent(msg)}`,
-                        '_blank',
-                        'noopener,noreferrer'
-                      );
-                    }}
-                  >
-                    <Share2 size={16} /> WhatsApp
-                  </button>
-                </>
-              )
-            )}
-
-            {qrTab === 'room' && (
-              <button
-                type="button"
-                className="btn-pill btn-secondary"
-                disabled={regenBusy}
-                style={{ color: 'var(--owe-text)' }}
-                onClick={async () => {
-                  setRegenBusy(true);
-                  await onRegenerateQr(qrMember.id);
-                  setRegenBusy(false);
-                }}
-              >
-                <RefreshCw size={16} />{' '}
-                {regenBusy
-                  ? 'Generating...'
-                  : qrMember.claimed
-                  ? 'Revoke Access & Generate New QR'
-                  : 'Regenerate New QR'}
-              </button>
-            )}
+            <button
+              type="button"
+              className="btn-pill btn-secondary"
+              disabled={regenBusy}
+              style={{ color: 'var(--owe-text)' }}
+              onClick={async () => {
+                setRegenBusy(true);
+                await onRegenerateQr(qrMember.id);
+                setRegenBusy(false);
+              }}
+            >
+              <RefreshCw size={16} />{' '}
+              {regenBusy
+                ? 'Generating...'
+                : qrMember.claimed
+                ? 'Revoke Access & Generate New QR'
+                : 'Regenerate New QR'}
+            </button>
           </div>
         )}
       </BottomSheet>
