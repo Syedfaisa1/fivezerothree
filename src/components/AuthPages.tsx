@@ -8,6 +8,7 @@ import {
   Lock,
   LogIn,
   Mail,
+  QrCode,
   User,
   UserPlus,
 } from 'lucide-react';
@@ -35,12 +36,14 @@ interface AuthPagesProps {
   initialView?: AuthView;
   onLocalAuthenticated: (user: LocalAccount) => void;
   onPasswordUpdated?: () => void;
+  onOpenQrScanner?: () => void;
 }
 
 export const AuthPages: React.FC<AuthPagesProps> = ({
   initialView = 'login',
   onLocalAuthenticated,
   onPasswordUpdated,
+  onOpenQrScanner,
 }) => {
   const [view, setView] = useState<AuthView>(initialView);
   const [name, setName] = useState('');
@@ -379,6 +382,17 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
           >
             <Mail size={15} /> Log in with Email Magic Link
           </button>
+
+          {onOpenQrScanner && (
+            <button
+              type="button"
+              className="btn-sm-pill"
+              onClick={onOpenQrScanner}
+              style={{ width: '100%', background: '#FFD447', color: '#141416' }}
+            >
+              <QrCode size={16} /> Join Room via QR Scanner
+            </button>
+          )}
 
           <div style={{ textAlign: 'center', paddingTop: 4 }}>
             <span className="t-caption">New to RoomSplit? </span>

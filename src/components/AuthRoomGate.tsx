@@ -17,6 +17,7 @@ interface AuthRoomGateProps {
   onCreateRoom: (roomName: string, members: Member[]) => Promise<string | null>;
   onJoinRoom: (inviteCode: string, memberName: string, upiId: string) => Promise<string | null>;
   onClaimByToken: (token: string) => Promise<string | null>;
+  onDetectedClaimToken?: (token: string) => void;
 }
 
 export function extractClaimToken(raw: string): string | null {
@@ -51,6 +52,7 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
   onCreateRoom,
   onJoinRoom,
   onClaimByToken,
+  onDetectedClaimToken,
 }) => {
   const [tab, setTab] = useState<'create' | 'join'>(pendingClaimToken ? 'join' : 'create');
   const [scannerOpen, setScannerOpen] = useState(false);
@@ -67,14 +69,46 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
         {pendingClaimToken && (
           <div className="bento-yellow" style={{ padding: '10px 14px', borderRadius: 16 }}>
             <div style={{ fontWeight: 800, fontSize: 13 }}>
-              QR invite detected! Sign in with Google to join your roommate profile.
+              QR invite detected! Sign in or create an account to join your roommate profile.
             </div>
+          </div>
+        )}
+        {error && (
+          <div
+            style={{
+              padding: '10px 14px',
+              borderRadius: 14,
+              background: 'var(--owe-bg)',
+              color: 'var(--owe-text)',
+              fontSize: 13,
+              fontWeight: 700,
+            }}
+          >
+            {error}
           </div>
         )}
         <AuthPages
           initialView={authInitialView}
           onLocalAuthenticated={onLocalAuthenticated}
           onPasswordUpdated={onPasswordUpdated}
+          onOpenQrScanner={() => {
+            setError('');
+            setScannerOpen(true);
+          }}
+        />
+        <QrScannerModal
+          open={scannerOpen}
+          onClose={() => setScannerOpen(false)}
+          onScanned={(rawText) => {
+            const token = extractClaimToken(rawText);
+            if (!token) {
+              setError("That QR doesn't look like a RoomSplit room invite. Ask your Admin for their Room QR.");
+              return;
+            }
+            setError('');
+            setClaimInput(token);
+            onDetectedClaimToken?.(token);
+          }}
         />
       </div>
     );

@@ -979,6 +979,16 @@ export const App: React.FC = () => {
           onCreateRoom={handleCreateDbRoom}
           onJoinRoom={handleJoinDbRoom}
           onClaimByToken={handleClaimByToken}
+          onDetectedClaimToken={(token) => {
+            setPendingClaimToken(token);
+            setInviteStepAccepted(true);
+            try {
+              sessionStorage.setItem(PENDING_CLAIM_KEY, token);
+              sessionStorage.setItem(INVITE_ACCEPTED_KEY, '1');
+            } catch {
+              // Ignore
+            }
+          }}
         />
       );
     }
