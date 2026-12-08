@@ -66,6 +66,7 @@ import { SettlementScreen } from './screens/SettlementScreen';
 const STORAGE_KEY = 'roomsplit-dynamic-v1';
 const PENDING_CLAIM_KEY = 'roomsplit-pending-claim';
 const PENDING_CLAIM_NAME_KEY = 'roomsplit-pending-claim-name';
+const PENDING_CLAIM_ROOM_KEY = 'roomsplit-pending-claim-room';
 const INVITE_ACCEPTED_KEY = 'roomsplit-invite-accepted';
 const ONBOARDING_DONE_KEY = 'roomsplit-onboarding-done';
 const PRIMARY_TABS = ['home', 'expenses', 'menu', 'more'] as const;
@@ -101,15 +102,25 @@ const INITIAL_INSTALL_OPEN = readInitialInstallFlag();
 
 function readInitialClaimToken(): string | null {
   if (typeof window === 'undefined') return null;
-  const fromUrl = new URLSearchParams(window.location.search).get('claim');
+  const searchParams = new URLSearchParams(window.location.search);
+  const fromUrl = searchParams.get('claim');
   if (fromUrl && fromUrl.trim()) {
+    const rn = searchParams.get('rn')?.trim();
+    const mn = searchParams.get('mn')?.trim();
     try {
       sessionStorage.setItem(PENDING_CLAIM_KEY, fromUrl.trim());
+      if (rn) sessionStorage.setItem(PENDING_CLAIM_ROOM_KEY, rn);
+      if (mn) {
+        sessionStorage.setItem(PENDING_CLAIM_NAME_KEY, mn);
+        localStorage.setItem(PENDING_CLAIM_NAME_KEY, mn);
+      }
     } catch {
       // Ignore
     }
     const cleanUrl = new URL(window.location.href);
     cleanUrl.searchParams.delete('claim');
+    cleanUrl.searchParams.delete('rn');
+    cleanUrl.searchParams.delete('mn');
     window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
     return fromUrl.trim();
   }
@@ -216,6 +227,7 @@ export const App: React.FC = () => {
     try {
       sessionStorage.removeItem(PENDING_CLAIM_KEY);
       sessionStorage.removeItem(PENDING_CLAIM_NAME_KEY);
+      sessionStorage.removeItem(PENDING_CLAIM_ROOM_KEY);
       sessionStorage.removeItem(INVITE_ACCEPTED_KEY);
       localStorage.removeItem(PENDING_CLAIM_NAME_KEY);
     } catch {

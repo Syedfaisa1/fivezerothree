@@ -22,25 +22,39 @@ interface AuthRoomGateProps {
   onSaveInviteName?: (name: string) => void;
 }
 
-export function extractClaimToken(raw: string): string | null {
+export function extractClaimDetails(raw: string): {
+  token: string;
+  roomName?: string;
+  memberName?: string;
+} | null {
   const trimmed = raw.trim();
   try {
     if (trimmed.startsWith('http://') || trimmed.startsWith('https://')) {
       const url = new URL(trimmed);
       const c = url.searchParams.get('claim');
-      if (c) return c.trim();
+      if (c) {
+        return {
+          token: c.trim(),
+          roomName: url.searchParams.get('rn')?.trim() || undefined,
+          memberName: url.searchParams.get('mn')?.trim() || undefined,
+        };
+      }
     }
   } catch {
     // Fall through
   }
   if (trimmed.includes('claim=')) {
     const part = trimmed.split('claim=')[1]?.split('&')[0];
-    if (part) return part.trim();
+    if (part) return { token: decodeURIComponent(part).trim() };
   }
   if (/^[a-f0-9]{16,64}$/i.test(trimmed)) {
-    return trimmed;
+    return { token: trimmed };
   }
   return null;
+}
+
+export function extractClaimToken(raw: string): string | null {
+  return extractClaimDetails(raw)?.token || null;
 }
 
 export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
@@ -60,7 +74,23 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
   const [tab, setTab] = useState<'create' | 'join'>(pendingClaimToken ? 'join' : 'create');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [claimInput, setClaimInput] = useState(pendingClaimToken || '');
-  const [invitePreview, setInvitePreview] = useState<ClaimPreview | null>(null);
+  const readCachedHint = (): ClaimPreview | null => {
+    try {
+      const roomName = sessionStorage.getItem('roomsplit-pending-claim-room') || undefined;
+      const memberName =
+        sessionStorage.getItem('roomsplit-pending-claim-name') ||
+        localStorage.getItem('roomsplit-pending-claim-name') ||
+        undefined;
+      if (roomName || memberName) {
+        return { valid: true, roomName, memberName };
+      }
+    } catch {
+      // Ignore
+    }
+    return null;
+  };
+
+  const [invitePreview, setInvitePreview] = useState<ClaimPreview | null>(readCachedHint);
   const [inviteCode, setInviteCode] = useState('');
   const [myName, setMyName] = useState('');
   const [myUpi, setMyUpi] = useState('');
@@ -73,9 +103,15 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
       setInvitePreview(null);
       return;
     }
+    const cached = readCachedHint();
+    if (cached) {
+      setInvitePreview((prev) => prev || cached);
+    }
     let cancelled = false;
     previewClaimTokenInSupabase(tokenToPreview).then((res) => {
-      if (!cancelled) setInvitePreview(res);
+      if (!cancelled && res.valid) {
+        setInvitePreview(res);
+      }
     });
     return () => {
       cancelled = true;
@@ -130,14 +166,30 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
           open={scannerOpen}
           onClose={() => setScannerOpen(false)}
           onScanned={(rawText) => {
-            const token = extractClaimToken(rawText);
-            if (!token) {
+            const details = extractClaimDetails(rawText);
+            if (!details) {
               setError("That QR doesn't look like a RoomSplit room invite. Ask your Admin for their Room QR.");
               return;
             }
             setError('');
-            setClaimInput(token);
-            onDetectedClaimToken?.(token);
+            try {
+              if (details.roomName) sessionStorage.setItem('roomsplit-pending-claim-room', details.roomName);
+              if (details.memberName) {
+                sessionStorage.setItem('roomsplit-pending-claim-name', details.memberName);
+                localStorage.setItem('roomsplit-pending-claim-name', details.memberName);
+              }
+            } catch {
+              // Ignore
+            }
+            if (details.roomName || details.memberName) {
+              setInvitePreview({
+                valid: true,
+                roomName: details.roomName,
+                memberName: details.memberName,
+              });
+            }
+            setClaimInput(details.token);
+            onDetectedClaimToken?.(details.token);
           }}
         />
       </div>
