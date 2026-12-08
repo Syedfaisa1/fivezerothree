@@ -1086,6 +1086,96 @@ export const App: React.FC = () => {
   const isPrimaryTab =
     showAppChrome && (PRIMARY_TABS as readonly ScreenId[]).includes(screen);
 
+  const isInAppWorkspace =
+    isAuthenticated && hasRoom && !recoveryMode && !mfaChallengeFactorId && !showcaseMode;
+  const needsBackGuard =
+    isInAppWorkspace &&
+    (screen !== 'home' ||
+      addSheetOpen ||
+      installSheetOpen ||
+      profileSidebarOpen ||
+      quickMenuOpen ||
+      tourPreviewOpen);
+
+  const navBackRef = useRef({
+    screen,
+    addSheetOpen,
+    installSheetOpen,
+    profileSidebarOpen,
+    quickMenuOpen,
+    tourPreviewOpen,
+  });
+  navBackRef.current = {
+    screen,
+    addSheetOpen,
+    installSheetOpen,
+    profileSidebarOpen,
+    quickMenuOpen,
+    tourPreviewOpen,
+  };
+  const poppingSentinelRef = useRef(false);
+
+  useEffect(() => {
+    if (needsBackGuard) {
+      if (window.history.state?.rsDepth !== 1) {
+        window.history.pushState(
+          { rsDepth: 1 },
+          '',
+          window.location.pathname + window.location.search
+        );
+      }
+    } else if (window.history.state?.rsDepth === 1) {
+      poppingSentinelRef.current = true;
+      window.history.back();
+    }
+  }, [needsBackGuard, screen]);
+
+  useEffect(() => {
+    const onPopState = () => {
+      if (poppingSentinelRef.current) {
+        poppingSentinelRef.current = false;
+        return;
+      }
+      const cur = navBackRef.current;
+      if (cur.quickMenuOpen) {
+        setQuickMenuOpen(false);
+        return;
+      }
+      if (cur.profileSidebarOpen) {
+        setProfileSidebarOpen(false);
+        return;
+      }
+      if (cur.addSheetOpen) {
+        setAddSheetOpen(false);
+        setEditingExpense(null);
+        return;
+      }
+      if (cur.installSheetOpen) {
+        setInstallSheetOpen(false);
+        return;
+      }
+      if (cur.tourPreviewOpen) {
+        setTourPreviewOpen(false);
+        return;
+      }
+      if (
+        cur.screen === 'members' ||
+        cur.screen === 'settlement' ||
+        cur.screen === 'reports' ||
+        cur.screen === 'settings'
+      ) {
+        setScreen('more');
+        return;
+      }
+      if (cur.screen !== 'home') {
+        setScreen('home');
+      }
+    };
+
+    window.addEventListener('popstate', onPopState);
+    return () => window.removeEventListener('popstate', onPopState);
+  }, []);
+
   return (
     <div className="desktop-stage" data-stage-theme={resolvedTheme}>
       <div className={`desktop-toolbar ${showcaseMode ? 'desktop-toolbar-wide' : ''}`}>
