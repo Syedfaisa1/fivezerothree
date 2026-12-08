@@ -1,14 +1,21 @@
-import React from 'react';
+import React, { useEffect, useState } from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Mail,
   Plus,
   Users,
   UtensilsCrossed,
+  X,
 } from 'lucide-react';
+import {
+  getEmailRateStatus,
+  getGmailReminderPending,
+  setGmailReminderPending,
+} from '../lib/emailRateLimit';
 import { CategoryId, Expense, RoomSplitState, ScreenId } from '../types';
 import { MonthMetrics } from '../utils/calculations';
 import {
@@ -46,6 +53,17 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onOpenProfileSidebar,
   instantNumbers = false,
 }) => {
+  const [pendingGmail, setPendingGmail] = useState<string | null>(() => getGmailReminderPending());
+  const [rateStatus, setRateStatus] = useState(() => getEmailRateStatus());
+
+  useEffect(() => {
+    if (!pendingGmail) return;
+    const id = window.setInterval(() => {
+      setRateStatus(getEmailRateStatus());
+    }, 30000);
+    return () => window.clearInterval(id);
+  }, [pendingGmail]);
+
   const activeMember =
     state.members.find((m) => m.id === state.activeMemberId) || state.members[0];
   const activeSummary = activeMember
@@ -108,6 +126,59 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           )}
         </div>
       </header>
+
+      {/* In-App Gmail / Email Verification Reminder (respects 2/hr limit) */}
+      {pendingGmail && (
+        <div
+          className={rateStatus.isLimited ? 'bento-yellow' : 'bento-mint'}
+          style={{
+            borderRadius: 18,
+            padding: '10px 14px',
+            display: 'flex',
+            alignItems: 'center',
+            justifyContent: 'space-between',
+            gap: 10,
+          }}
+        >
+          <button
+            type="button"
+            onClick={() => onNavigate('settings')}
+            style={{
+              display: 'flex',
+              alignItems: 'center',
+              gap: 9,
+              textAlign: 'left',
+              flex: 1,
+              color: '#141416',
+            }}
+          >
+            <Mail size={18} style={{ flexShrink: 0 }} />
+            <div style={{ fontSize: 12.5, lineHeight: 1.35 }}>
+              <div style={{ fontWeight: 800 }}>
+                {rateStatus.isLimited
+                  ? `Gmail reminder queued (~${rateStatus.waitMinutes}m left)`
+                  : '1-hr email limit free — verify your Gmail'}
+              </div>
+              <div style={{ opacity: 0.85 }}>
+                {rateStatus.isLimited
+                  ? `We'll remind you to confirm ${pendingGmail} once the 2/hr limit resets.`
+                  : `Tap to confirm ${pendingGmail} so you never lose account access.`}
+              </div>
+            </div>
+          </button>
+          <button
+            type="button"
+            aria-label="Dismiss Gmail reminder"
+            onClick={() => {
+              setGmailReminderPending(null);
+              setPendingGmail(null);
+            }}
+            style={{ padding: 4, color: '#141416', opacity: 0.7 }}
+          >
+            <X size={16} />
+          </button>
+        </div>
+      )}
 
       {/* Hero Bento Month Card */}
       <section className="bento-orange" aria-label="Monthly total" style={{ borderRadius: 26 }}>

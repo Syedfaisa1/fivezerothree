@@ -12,6 +12,12 @@ import {
   UserPlus,
 } from 'lucide-react';
 import {
+  getEmailRateStatus,
+  markEmailRateLimited,
+  recordAuthEmailSent,
+  setGmailReminderPending,
+} from '../lib/emailRateLimit';
+import {
   localCheckEmailExists,
   localResetPassword,
   localSignIn,
@@ -129,6 +135,15 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
     }
 
     if (isSupabaseConfigured) {
+      const rate = getEmailRateStatus();
+      if (rate.isLimited) {
+        setGmailReminderPending(email.trim());
+        setError(
+          `Hourly email limit reached (2/hr). Please wait ~${rate.waitMinutes} min until the 1-hour limit resets.`
+        );
+        return;
+      }
+
       setBusy(true);
       const { error: err, data } = await signUpWithPassword(
         name.trim(),
@@ -137,9 +152,23 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
       );
       setBusy(false);
       if (err) {
-        setError(err.message);
-      } else if (!data?.session) {
-        setInfo(`Confirmation email sent to ${email.trim()}. Verify to sign in.`);
+        if (/rate limit|over_email_send_rate_limit|429/i.test(err.message)) {
+          const updated = markEmailRateLimited();
+          setGmailReminderPending(email.trim());
+          setError(
+            `Supabase 2/hr email limit reached. Please wait ~${updated.waitMinutes} min and verify your Gmail once free.`
+          );
+        } else {
+          setError(err.message);
+        }
+      } else {
+        recordAuthEmailSent();
+        if (!data?.session) {
+          setGmailReminderPending(email.trim());
+          setInfo(`Confirmation email sent to ${email.trim()}. Verify to sign in.`);
+        } else {
+          setGmailReminderPending(null);
+        }
       }
     } else {
       const res = localSignUp(name, email, password);
@@ -157,11 +186,28 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
     }
 
     if (isSupabaseConfigured) {
+      const rate = getEmailRateStatus();
+      if (rate.isLimited) {
+        setError(
+          `Hourly email limit reached (2/hr). Please wait ~${rate.waitMinutes} min before sending another reset link.`
+        );
+        return;
+      }
+
       setBusy(true);
       const { error: err } = await sendPasswordResetEmail(email.trim());
       setBusy(false);
-      if (err) setError(err.message);
-      else setInfo(`Password reset link sent to ${email.trim()}. Check your inbox.`);
+      if (err) {
+        if (/rate limit|over_email_send_rate_limit|429/i.test(err.message)) {
+          const updated = markEmailRateLimited();
+          setError(`Supabase 2/hr email limit reached. Try again in ~${updated.waitMinutes} min.`);
+        } else {
+          setError(err.message);
+        }
+      } else {
+        recordAuthEmailSent();
+        setInfo(`Password reset link sent to ${email.trim()}. Check your inbox.`);
+      }
     } else {
       if (!localCheckEmailExists(email)) {
         setError('No local account found for this email.');

@@ -9,6 +9,7 @@ import {
   KeyRound,
   Lock,
   LogOut,
+  Mail,
   Moon,
   Plus,
   RotateCcw,
@@ -18,11 +19,19 @@ import {
   Tag,
   User,
 } from 'lucide-react';
+import {
+  getEmailRateStatus,
+  getGmailReminderPending,
+  markEmailRateLimited,
+  recordAuthEmailSent,
+  setGmailReminderPending,
+} from '../lib/emailRateLimit';
 import { localResetPassword } from '../lib/localAuth';
 import {
   enrollTotpFactor,
   getMfaStatus,
   isSupabaseConfigured,
+  supabase,
   TotpFactorSummary,
   unenrollTotpFactor,
   updateUserPassword,
@@ -75,6 +84,15 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
 }) => {
   const { settings } = state;
   const [newCat, setNewCat] = useState('');
+  const [pendingGmail, setPendingGmail] = useState<string | null>(() => getGmailReminderPending());
+  const [gmailInput, setGmailInput] = useState<string>(() => getGmailReminderPending() || userEmail || '');
+  const [gmailBusy, setGmailBusy] = useState(false);
+  const [rateStatus, setRateStatus] = useState(() => getEmailRateStatus());
+
+  useEffect(() => {
+    const id = window.setInterval(() => setRateStatus(getEmailRateStatus()), 30000);
+    return () => window.clearInterval(id);
+  }, []);
   const [roomInput, setRoomInput] = useState(state.room.name);
   const [pwSheetOpen, setPwSheetOpen] = useState(false);
   const [newPw, setNewPw] = useState('');
@@ -253,6 +271,85 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
             <LogOut size={15} /> Log out
           </button>
         </div>
+
+        {isSupabaseConfigured && (
+          <div
+            style={{
+              padding: 10,
+              borderRadius: 14,
+              background: pendingGmail && !rateStatus.isLimited ? 'var(--get-bg)' : 'var(--surface-subtle)',
+              display: 'flex',
+              flexDirection: 'column',
+              gap: 8,
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 6 }}>
+              <span style={{ display: 'inline-flex', alignItems: 'center', gap: 6, fontSize: 13, fontWeight: 700 }}>
+                <Mail size={15} /> Recovery Gmail
+              </span>
+              <span className="t-caption" style={{ fontWeight: 700 }}>
+                {rateStatus.isLimited
+                  ? `Limit full (~${rateStatus.waitMinutes}m left)`
+                  : `${rateStatus.remaining}/2 free this hr`}
+              </span>
+            </div>
+            <div style={{ display: 'flex', gap: 6 }}>
+              <input
+                type="email"
+                value={gmailInput}
+                onChange={(e) => setGmailInput(e.target.value)}
+                placeholder="yourname@gmail.com"
+                aria-label="Recovery Gmail address"
+                style={{
+                  flex: 1,
+                  minHeight: 40,
+                  padding: '0 10px',
+                  borderRadius: 10,
+                  border: '1px solid var(--border)',
+                  background: 'var(--surface)',
+                  fontSize: 13.5,
+                }}
+              />
+              <button
+                type="button"
+                className="btn-sm-pill btn-primary"
+                disabled={gmailBusy || rateStatus.isLimited}
+                onClick={async () => {
+                  const target = gmailInput.trim();
+                  if (!target || !target.includes('@')) {
+                    onNotify('Enter a valid Gmail address');
+                    return;
+                  }
+                  const status = getEmailRateStatus();
+                  if (status.isLimited) {
+                    setRateStatus(status);
+                    onNotify(`Email limit reached (2/hr). Try in ~${status.waitMinutes}m`);
+                    return;
+                  }
+                  if (!supabase) return;
+                  setGmailBusy(true);
+                  const { error: err } = await supabase.auth.updateUser({ email: target });
+                  setGmailBusy(false);
+                  if (err) {
+                    if (/rate limit|over_email_send_rate_limit|429/i.test(err.message)) {
+                      setRateStatus(markEmailRateLimited());
+                      onNotify('2/hr email limit reached — try after reset');
+                    } else {
+                      onNotify(err.message);
+                    }
+                    return;
+                  }
+                  setRateStatus(recordAuthEmailSent());
+                  setGmailReminderPending(null);
+                  setPendingGmail(null);
+                  onNotify(`Verification email sent to ${target}`);
+                }}
+              >
+                {gmailBusy ? 'Sending...' : rateStatus.isLimited ? `Wait ${rateStatus.waitMinutes}m` : 'Verify'}
+              </button>
+            </div>
+          </div>
+        )}
       </section>
 
       {/* Security: Authenticator App (TOTP 2FA) */}
