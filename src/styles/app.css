@@ -861,3 +861,43 @@
     opacity: 1;
   }
 }
+
+/* Right Slide-In Profile Sidebar */
+.sidebar-backdrop {
+  position: absolute;
+  inset: 0;
+  background: var(--backdrop);
+  backdrop-filter: blur(3px);
+  z-index: 60;
+  display: flex;
+  justify-content: flex-end;
+  animation: fadeIn 180ms ease-out;
+}
+
+.sidebar-drawer {
+  width: 82%;
+  max-width: 310px;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text-primary);
+  border-left: 1px solid var(--border);
+  border-top-left-radius: 28px;
+  border-bottom-left-radius: 28px;
+  box-shadow: -16px 0 38px rgba(20, 20, 22, 0.22);
+  padding: calc(18px + env(safe-area-inset-top, 0px)) 16px calc(18px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 14px;
+  overflow-y: auto;
+  animation: slideInRight 230ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@keyframes slideInRight {
+  from {
+    transform: translateX(100%);
+  }
+  to {
+    transform: translateX(0);
+  }
+}

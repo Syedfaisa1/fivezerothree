@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React from 'react';
 import {
   ArrowDownLeft,
   ArrowUpRight,
@@ -9,7 +9,7 @@ import {
   Users,
   UtensilsCrossed,
 } from 'lucide-react';
-import { CategoryId, Expense, MemberId, RoomSplitState, ScreenId } from '../types';
+import { CategoryId, Expense, RoomSplitState, ScreenId } from '../types';
 import { MonthMetrics } from '../utils/calculations';
 import {
   formatFullDate,
@@ -22,7 +22,6 @@ import {
 import { getTodayIso } from '../data/defaults';
 import { AnimatedNumber } from '../components/AnimatedNumber';
 import { Avatar } from '../components/Avatar';
-import { BottomSheet } from '../components/BottomSheet';
 import { CategoryBadge, CategoryIcon } from '../components/CategoryIcon';
 import { MintStickerMascot } from '../components/PlayfulMascot';
 
@@ -33,7 +32,7 @@ interface HomeScreenProps {
   onNavigate: (screen: ScreenId, filterCategory?: CategoryId) => void;
   onOpenAdd: () => void;
   onEditExpense: (expense: Expense) => void;
-  onSelectActiveMember: (memberId: MemberId) => void;
+  onOpenProfileSidebar: () => void;
   instantNumbers?: boolean;
 }
 
@@ -44,11 +43,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   onNavigate,
   onOpenAdd,
   onEditExpense,
-  onSelectActiveMember,
+  onOpenProfileSidebar,
   instantNumbers = false,
 }) => {
-  const [memberSheetOpen, setMemberSheetOpen] = useState(false);
-
   const activeMember =
     state.members.find((m) => m.id === state.activeMemberId) || state.members[0];
   const activeSummary = activeMember
@@ -90,8 +87,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {activeMember && (
             <button
               type="button"
-              onClick={() => setMemberSheetOpen(true)}
-              aria-label={`Switch active flatmate, currently ${activeMember.name}`}
+              onClick={onOpenProfileSidebar}
+              aria-label={`Open profile menu for ${activeMember.name}`}
               style={{
                 minHeight: 44,
                 padding: '4px 10px 4px 5px',
@@ -526,58 +523,6 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         )}
       </section>
-
-      {/* Switch Active Flatmate Sheet */}
-      <BottomSheet
-        open={memberSheetOpen}
-        onClose={() => setMemberSheetOpen(false)}
-        title="View as roommate"
-        subtitle="Preview balances & settlements from any member's view"
-      >
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-          {state.members.map((m) => {
-            const sum = metrics.memberSummaries[m.id];
-            const selected = m.id === state.activeMemberId;
-            return (
-              <button
-                key={m.id}
-                type="button"
-                onClick={() => {
-                  onSelectActiveMember(m.id);
-                  setMemberSheetOpen(false);
-                }}
-                style={{
-                  minHeight: 56,
-                  padding: '10px 14px',
-                  borderRadius: 16,
-                  border: selected ? '2px solid var(--text-primary)' : '1px solid var(--border)',
-                  background: selected ? 'var(--surface-subtle)' : 'var(--surface)',
-                  display: 'flex',
-                  alignItems: 'center',
-                  justifyContent: 'space-between',
-                }}
-              >
-                <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-                  <Avatar member={m} size={34} />
-                  <div style={{ textAlign: 'left' }}>
-                    <div style={{ fontWeight: 700, fontSize: 15 }}>{m.name}</div>
-                    <div className="t-caption">
-                      {m.role === 'admin' ? `Admin • ${state.room.name}` : 'Roommate'}
-                    </div>
-                  </div>
-                </div>
-                <span
-                  className={`tabular ${
-                    (sum?.balancePaise || 0) >= 0 ? 'badge-get' : 'badge-owe'
-                  } status-badge`}
-                >
-                  {formatMoney(sum?.balancePaise || 0, currency, true)}
-                </span>
-              </button>
-            );
-          })}
-        </div>
-      </BottomSheet>
     </div>
   );
 };

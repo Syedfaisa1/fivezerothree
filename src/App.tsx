@@ -47,6 +47,7 @@ import { BottomTabBar } from './components/BottomTabBar';
 import { BeforeInstallPromptEvent, InstallGuideSheet } from './components/InstallGuideSheet';
 import { MfaGateScreen } from './components/MfaGateScreen';
 import { OnboardingCarousel } from './components/OnboardingCarousel';
+import { ProfileSidebar } from './components/ProfileSidebar';
 import { QrInviteLanding } from './components/QrInviteLanding';
 import { RoomSetupScreen } from './components/RoomSetupScreen';
 import { ShowcaseGallery } from './components/ShowcaseGallery';
@@ -146,6 +147,7 @@ export const App: React.FC = () => {
     }
   });
   const [tourPreviewOpen, setTourPreviewOpen] = useState(false);
+  const [profileSidebarOpen, setProfileSidebarOpen] = useState(false);
 
   // Auth, MFA & Room state
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
@@ -866,9 +868,7 @@ export const App: React.FC = () => {
               setEditingExpense(exp);
               setAddSheetOpen(true);
             }}
-            onSelectActiveMember={(id) =>
-              setState((prev) => ({ ...prev, activeMemberId: id }))
-            }
+            onOpenProfileSidebar={() => setProfileSidebarOpen(true)}
           />
         );
       case 'expenses':
@@ -1136,7 +1136,7 @@ export const App: React.FC = () => {
               <SwipeTabPager
                 tabs={PRIMARY_TABS}
                 activeTab={screen as PrimaryTab}
-                disabled={addSheetOpen || installSheetOpen}
+                disabled={addSheetOpen || installSheetOpen || profileSidebarOpen}
                 onSelectTab={(tab) => handleNavigate(tab)}
                 renderTab={renderPrimaryTab}
               />
@@ -1193,6 +1193,25 @@ export const App: React.FC = () => {
             deferredPrompt={deferredInstallPrompt}
             onInstalled={() => setDeferredInstallPrompt(null)}
           />
+
+          {showAppChrome && (
+            <ProfileSidebar
+              open={profileSidebarOpen}
+              onClose={() => setProfileSidebarOpen(false)}
+              member={activeMemberObj}
+              roomName={state.room.name}
+              userEmail={activeEmail}
+              resolvedTheme={resolvedTheme}
+              onToggleTheme={() =>
+                handleUpdateSettings({
+                  theme: resolvedTheme === 'dark' ? 'light' : 'dark',
+                })
+              }
+              onNavigate={(s) => handleNavigate(s)}
+              onOpenInstallGuide={() => setInstallSheetOpen(true)}
+              onLogout={handleLogout}
+            />
+          )}
 
           {snackbar && (
             <Snackbar

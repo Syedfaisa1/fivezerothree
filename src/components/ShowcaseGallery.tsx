@@ -56,7 +56,7 @@ const ShowcasePhone: React.FC<PhoneFrameProps> = ({
             onNavigate={noop}
             onOpenAdd={noop}
             onEditExpense={noop}
-            onSelectActiveMember={noop}
+            onOpenProfileSidebar={noop}
             instantNumbers
           />
         );
