@@ -993,3 +993,58 @@
     transform: translateX(0);
   }
 }
+
+/* Vertical QR Scanner Viewfinder */
+.qr-scanner-frame {
+  position: relative;
+  width: 100%;
+  max-width: 290px;
+  height: 360px;
+  max-height: 48dvh;
+  margin: 0 auto;
+  border-radius: 26px;
+  overflow: hidden;
+  background: #0E0E10;
+  box-shadow: 0 14px 30px rgba(20, 20, 22, 0.22);
+}
+
+.qr-reticle {
+  position: absolute;
+  inset: 38px 34px;
+  pointer-events: none;
+}
+
+.qr-corner {
+  position: absolute;
+  width: 26px;
+  height: 26px;
+  border-color: #FFD447;
+  border-style: solid;
+  border-width: 0;
+}
+
+.qr-corner-tl { top: 0; left: 0; border-top-width: 4px; border-left-width: 4px; border-top-left-radius: 12px; }
+.qr-corner-tr { top: 0; right: 0; border-top-width: 4px; border-right-width: 4px; border-top-right-radius: 12px; }
+.qr-corner-bl { bottom: 0; left: 0; border-bottom-width: 4px; border-left-width: 4px; border-bottom-left-radius: 12px; }
+.qr-corner-br { bottom: 0; right: 0; border-bottom-width: 4px; border-right-width: 4px; border-bottom-right-radius: 12px; }
+
+.qr-scan-beam {
+  position: absolute;
+  left: 12px;
+  right: 12px;
+  height: 3px;
+  border-radius: 999px;
+  background: linear-gradient(90deg, transparent, #FFD447, transparent);
+  animation: qrBeamMove 2.2s ease-in-out infinite;
+}
+
+@keyframes qrBeamMove {
+  0%, 100% {
+    top: 10%;
+    opacity: 0.65;
+  }
+  50% {
+    top: 86%;
+    opacity: 1;
+  }
+}

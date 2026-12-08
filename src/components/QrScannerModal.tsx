@@ -198,18 +198,7 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
             </button>
           </div>
         ) : (
-          <div
-            style={{
-              position: 'relative',
-              borderRadius: 20,
-              overflow: 'hidden',
-              background: '#141416',
-              aspectRatio: '1 / 1',
-              maxHeight: 260,
-              margin: '0 auto',
-              width: '100%',
-            }}
-          >
+          <div className="qr-scanner-frame">
             <video
               ref={videoRef}
               playsInline
@@ -218,15 +207,13 @@ export const QrScannerModal: React.FC<QrScannerModalProps> = ({
               style={{ width: '100%', height: '100%', objectFit: 'cover' }}
             />
             <canvas ref={canvasRef} style={{ display: 'none' }} />
-            <div
-              style={{
-                position: 'absolute',
-                inset: 28,
-                border: '3px solid #FFD447',
-                borderRadius: 18,
-                pointerEvents: 'none',
-              }}
-            />
+            <div className="qr-reticle" aria-hidden="true">
+              <span className="qr-corner qr-corner-tl" />
+              <span className="qr-corner qr-corner-tr" />
+              <span className="qr-corner qr-corner-bl" />
+              <span className="qr-corner qr-corner-br" />
+              <div className="qr-scan-beam" />
+            </div>
           </div>
         )}
 

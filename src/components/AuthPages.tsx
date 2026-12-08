@@ -49,6 +49,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
   const [view, setView] = useState<AuthView>(inviteContext ? 'signup' : initialView);
   const [name, setName] = useState(inviteContext?.memberName || '');
   const prefilledInviteNameRef = useRef(inviteContext?.memberName || '');
+  const hasEditedNameRef = useRef(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -63,13 +64,13 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
     if (
       inviteContext.memberName &&
       inviteContext.memberName !== prefilledInviteNameRef.current &&
-      !name.trim()
+      !hasEditedNameRef.current
     ) {
       prefilledInviteNameRef.current = inviteContext.memberName;
       setName(inviteContext.memberName);
     }
     setView((prev) => (prev === 'login' ? 'signup' : prev));
-  }, [inviteContext, name]);
+  }, [inviteContext]);
 
   const clearFeedback = () => {
     setError('');
@@ -394,8 +395,12 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               <input
                 type="text"
                 required
+                autoComplete={inviteContext ? 'off' : 'name'}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => {
+                  hasEditedNameRef.current = true;
+                  setName(e.target.value);
+                }}
                 placeholder="Enter your name"
                 style={inputStyle}
               />

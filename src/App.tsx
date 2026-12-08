@@ -105,15 +105,19 @@ function readInitialClaimToken(): string | null {
   const searchParams = new URLSearchParams(window.location.search);
   const fromUrl = searchParams.get('claim');
   if (fromUrl && fromUrl.trim()) {
+    const token = fromUrl.trim();
     const rn = searchParams.get('rn')?.trim();
     const mn = searchParams.get('mn')?.trim();
     try {
-      sessionStorage.setItem(PENDING_CLAIM_KEY, fromUrl.trim());
-      if (rn) sessionStorage.setItem(PENDING_CLAIM_ROOM_KEY, rn);
-      if (mn) {
-        sessionStorage.setItem(PENDING_CLAIM_NAME_KEY, mn);
-        localStorage.setItem(PENDING_CLAIM_NAME_KEY, mn);
+      sessionStorage.setItem(PENDING_CLAIM_KEY, token);
+      if (rn || mn) {
+        sessionStorage.setItem(
+          `roomsplit-claim-hint:${token}`,
+          JSON.stringify({ roomName: rn, memberName: mn })
+        );
       }
+      sessionStorage.removeItem(PENDING_CLAIM_NAME_KEY);
+      localStorage.removeItem(PENDING_CLAIM_NAME_KEY);
     } catch {
       // Ignore
     }
@@ -122,7 +126,7 @@ function readInitialClaimToken(): string | null {
     cleanUrl.searchParams.delete('rn');
     cleanUrl.searchParams.delete('mn');
     window.history.replaceState({}, '', cleanUrl.pathname + cleanUrl.search);
-    return fromUrl.trim();
+    return token;
   }
   try {
     return sessionStorage.getItem(PENDING_CLAIM_KEY);

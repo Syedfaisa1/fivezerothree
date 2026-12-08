@@ -74,15 +74,15 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
   const [tab, setTab] = useState<'create' | 'join'>(pendingClaimToken ? 'join' : 'create');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [claimInput, setClaimInput] = useState(pendingClaimToken || '');
-  const readCachedHint = (): ClaimPreview | null => {
+  const readCachedHint = (token: string): ClaimPreview | null => {
+    if (!token) return null;
     try {
-      const roomName = sessionStorage.getItem('roomsplit-pending-claim-room') || undefined;
-      const memberName =
-        sessionStorage.getItem('roomsplit-pending-claim-name') ||
-        localStorage.getItem('roomsplit-pending-claim-name') ||
-        undefined;
-      if (roomName || memberName) {
-        return { valid: true, roomName, memberName };
+      const raw = sessionStorage.getItem(`roomsplit-claim-hint:${token}`);
+      if (raw) {
+        const parsed = JSON.parse(raw) as { roomName?: string; memberName?: string };
+        if (parsed.roomName || parsed.memberName) {
+          return { valid: true, roomName: parsed.roomName, memberName: parsed.memberName };
+        }
       }
     } catch {
       // Ignore
@@ -90,7 +90,9 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
     return null;
   };
 
-  const [invitePreview, setInvitePreview] = useState<ClaimPreview | null>(readCachedHint);
+  const [invitePreview, setInvitePreview] = useState<ClaimPreview | null>(() =>
+    readCachedHint((pendingClaimToken || '').trim())
+  );
   const [inviteCode, setInviteCode] = useState('');
   const [myName, setMyName] = useState('');
   const [myUpi, setMyUpi] = useState('');
@@ -103,9 +105,9 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
       setInvitePreview(null);
       return;
     }
-    const cached = readCachedHint();
+    const cached = readCachedHint(tokenToPreview);
     if (cached) {
-      setInvitePreview((prev) => prev || cached);
+      setInvitePreview(cached);
     }
     let cancelled = false;
     previewClaimTokenInSupabase(tokenToPreview).then((res) => {
@@ -173,10 +175,11 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
             }
             setError('');
             try {
-              if (details.roomName) sessionStorage.setItem('roomsplit-pending-claim-room', details.roomName);
-              if (details.memberName) {
-                sessionStorage.setItem('roomsplit-pending-claim-name', details.memberName);
-                localStorage.setItem('roomsplit-pending-claim-name', details.memberName);
+              if (details.roomName || details.memberName) {
+                sessionStorage.setItem(
+                  `roomsplit-claim-hint:${details.token}`,
+                  JSON.stringify({ roomName: details.roomName, memberName: details.memberName })
+                );
               }
             } catch {
               // Ignore
