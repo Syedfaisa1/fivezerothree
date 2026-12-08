@@ -157,11 +157,15 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
               <div style={{ fontWeight: 800 }}>
                 {rateStatus.isLimited
                   ? `Gmail reminder queued (~${rateStatus.waitMinutes}m left)`
+                  : pendingGmail === 'add-gmail'
+                  ? 'Add your Gmail to secure your account'
                   : '1-hr email limit free — verify your Gmail'}
               </div>
               <div style={{ opacity: 0.85 }}>
                 {rateStatus.isLimited
-                  ? `We'll remind you to confirm ${pendingGmail} once the 2/hr limit resets.`
+                  ? 'We will remind you after the 1-hr limit resets.'
+                  : pendingGmail === 'add-gmail'
+                  ? 'Tap to add your Gmail in Settings so you never lose access.'
                   : `Tap to confirm ${pendingGmail} so you never lose account access.`}
               </div>
             </div>

@@ -85,7 +85,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const { settings } = state;
   const [newCat, setNewCat] = useState('');
   const [pendingGmail, setPendingGmail] = useState<string | null>(() => getGmailReminderPending());
-  const [gmailInput, setGmailInput] = useState<string>(() => getGmailReminderPending() || userEmail || '');
+  const [gmailInput, setGmailInput] = useState<string>(() => {
+    const saved = getGmailReminderPending();
+    if (saved && saved !== 'add-gmail') return saved;
+    if (userEmail && !userEmail.endsWith('@roomsplit.app')) return userEmail;
+    return '';
+  });
   const [gmailBusy, setGmailBusy] = useState(false);
   const [rateStatus, setRateStatus] = useState(() => getEmailRateStatus());
 

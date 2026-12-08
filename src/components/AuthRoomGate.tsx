@@ -123,12 +123,10 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
   if (mode === 'auth') {
     return (
       <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        {pendingClaimToken && (
+        {pendingClaimToken && invitePreview?.claimed && (
           <div className="bento-yellow" style={{ padding: '10px 14px', borderRadius: 16 }}>
             <div style={{ fontWeight: 800, fontSize: 13 }}>
-              {invitePreview?.claimed
-                ? 'This QR invite was already claimed. Ask your admin for a new QR.'
-                : `QR invite${invitePreview?.roomName ? ` for ${invitePreview.roomName}` : ''} detected! Confirm your name and set a password below.`}
+              This QR invite was already claimed. Ask your admin for a new QR.
             </div>
           </div>
         )}

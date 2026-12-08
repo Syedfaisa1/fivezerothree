@@ -117,8 +117,15 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
       setError('Enter your name.');
       return;
     }
-    if (!email.trim() || !email.includes('@')) {
+
+    const trimmedEmail = email.trim();
+    const isQrJoin = Boolean(inviteContext);
+    if (!isQrJoin && (!trimmedEmail || !trimmedEmail.includes('@'))) {
       setError('Enter a valid email address.');
+      return;
+    }
+    if (trimmedEmail && !trimmedEmail.includes('@')) {
+      setError('Enter a valid email address or leave it blank.');
       return;
     }
     if (password.length < 6) {
@@ -134,46 +141,57 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
       onSaveInviteName?.(name.trim());
     }
 
-    if (isSupabaseConfigured) {
-      const rate = getEmailRateStatus();
-      if (rate.isLimited) {
-        setGmailReminderPending(email.trim());
-        setError(
-          `Hourly email limit reached (2/hr). Please wait ~${rate.waitMinutes} min until the 1-hour limit resets.`
-        );
-        return;
-      }
+    // If QR sub-account left email blank, use a unique placeholder and remind in-app later
+    const slug =
+      name
+        .trim()
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '')
+        .slice(0, 12) || 'member';
+    const rand = Math.random().toString(36).slice(2, 8);
+    const effectiveEmail = trimmedEmail || `${slug}.${rand}@roomsplit.app`;
+    const needsLaterGmail = isQrJoin && !trimmedEmail;
 
+    if (isSupabaseConfigured) {
       setBusy(true);
       const { error: err, data } = await signUpWithPassword(
         name.trim(),
-        email.trim(),
+        effectiveEmail,
         password
       );
       setBusy(false);
       if (err) {
         if (/rate limit|over_email_send_rate_limit|429/i.test(err.message)) {
           const updated = markEmailRateLimited();
-          setGmailReminderPending(email.trim());
+          setGmailReminderPending(trimmedEmail || 'add-gmail');
           setError(
-            `Supabase 2/hr email limit reached. Please wait ~${updated.waitMinutes} min and verify your Gmail once free.`
+            `Supabase blocked signup because "Confirm email" is ON and hit its 2/hr email limit (~${updated.waitMinutes} min left). Turn OFF "Confirm email" in Supabase Auth settings so roommates join immediately.`
           );
         } else {
           setError(err.message);
         }
       } else {
-        recordAuthEmailSent();
-        if (!data?.session) {
-          setGmailReminderPending(email.trim());
-          setInfo(`Confirmation email sent to ${email.trim()}. Verify to sign in.`);
+        if (trimmedEmail) recordAuthEmailSent();
+        if (needsLaterGmail || !data?.session) {
+          setGmailReminderPending(trimmedEmail || 'add-gmail');
         } else {
           setGmailReminderPending(null);
         }
+        if (!data?.session) {
+          setInfo(
+            trimmedEmail
+              ? `Confirmation email sent to ${trimmedEmail}. Verify to sign in.`
+              : 'Account created! Turn OFF "Confirm email" in Supabase Auth settings for instant QR join.'
+          );
+        }
       }
     } else {
-      const res = localSignUp(name, email, password);
+      const res = localSignUp(name, effectiveEmail, password);
       if (res.error) setError(res.error);
-      else if (res.user) onLocalAuthenticated(res.user);
+      else if (res.user) {
+        if (needsLaterGmail) setGmailReminderPending('add-gmail');
+        onLocalAuthenticated(res.user);
+      }
     }
   };
 
@@ -458,13 +476,15 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             </label>
 
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="t-caption" style={{ fontWeight: 700 }}>Email</span>
+              <span className="t-caption" style={{ fontWeight: 700 }}>
+                {inviteContext ? 'Email (optional — add later)' : 'Email'}
+              </span>
               <input
                 type="email"
-                required
+                required={!inviteContext}
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
+                placeholder={inviteContext ? 'Optional (or add Gmail later)' : 'you@example.com'}
                 style={inputStyle}
               />
             </label>
