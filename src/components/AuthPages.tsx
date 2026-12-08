@@ -7,7 +7,6 @@ import {
   KeyRound,
   Lock,
   LogIn,
-  Mail,
   QrCode,
   User,
   UserPlus,
@@ -22,15 +21,13 @@ import {
 import {
   isSupabaseConfigured,
   sendPasswordResetEmail,
-  signInWithGoogle,
-  signInWithMagicLink,
   signInWithPassword,
   signUpWithPassword,
   updateUserPassword,
 } from '../lib/supabase';
 import { MascotTrio, PeekingEyesMascot } from './PlayfulMascot';
 
-export type AuthView = 'login' | 'signup' | 'forgot' | 'magic' | 'update-password';
+export type AuthView = 'login' | 'signup' | 'forgot' | 'update-password';
 
 interface AuthPagesProps {
   initialView?: AuthView;
@@ -187,34 +184,6 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
     }
   };
 
-  const handleMagicLinkSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    clearFeedback();
-    if (!email.trim()) {
-      setError('Enter your email address.');
-      return;
-    }
-    if (!isSupabaseConfigured) {
-      setError('Connect Supabase in .env to send real Magic Link emails.');
-      return;
-    }
-    setBusy(true);
-    const { error: err } = await signInWithMagicLink(email.trim());
-    setBusy(false);
-    if (err) setError(err.message);
-    else setInfo(`Magic link sent to ${email.trim()}. Tap the link in your email.`);
-  };
-
-  const handleGoogleClick = async () => {
-    clearFeedback();
-    if (!isSupabaseConfigured) {
-      setError('Connect Supabase in .env to enable Google Sign-In.');
-      return;
-    }
-    const { error: err } = await signInWithGoogle();
-    if (err) setError(err.message);
-  };
-
   const inputStyle: React.CSSProperties = {
     width: '100%',
     minHeight: 48,
@@ -272,14 +241,12 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             {view === 'login' && 'Welcome back'}
             {view === 'signup' && 'Create your account'}
             {view === 'forgot' && 'Reset password'}
-            {view === 'magic' && 'Magic Link login'}
             {view === 'update-password' && 'Set new password'}
           </h1>
           <p className="t-caption" style={{ margin: '4px 0 0' }}>
             {view === 'login' && 'Your flat. Your split. Zero drama.'}
             {view === 'signup' && 'Join your roommates or create a new flat.'}
             {view === 'forgot' && 'Enter your email for a password reset link.'}
-            {view === 'magic' && 'We will email a one-tap sign-in link.'}
             {view === 'update-password' && 'Choose a strong password (min 6 characters).'}
           </p>
         </div>
@@ -363,35 +330,18 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             </button>
           </form>
 
-          <div className="t-caption" style={{ textAlign: 'center' }}>or</div>
-
-          <button
-            type="button"
-            className="btn-pill"
-            onClick={handleGoogleClick}
-            style={{ background: '#C7B9FF', color: '#141416' }}
-          >
-            Continue with Google
-          </button>
-
-          <button
-            type="button"
-            className="btn-sm-pill btn-secondary"
-            onClick={() => switchView('magic')}
-            style={{ width: '100%' }}
-          >
-            <Mail size={15} /> Log in with Email Magic Link
-          </button>
-
           {onOpenQrScanner && (
-            <button
-              type="button"
-              className="btn-sm-pill"
-              onClick={onOpenQrScanner}
-              style={{ width: '100%', background: '#FFD447', color: '#141416' }}
-            >
-              <QrCode size={16} /> Join Room via QR Scanner
-            </button>
+            <>
+              <div className="t-caption" style={{ textAlign: 'center' }}>or</div>
+              <button
+                type="button"
+                className="btn-sm-pill"
+                onClick={onOpenQrScanner}
+                style={{ width: '100%', background: '#FFD447', color: '#141416' }}
+              >
+                <QrCode size={16} /> Join Room via QR Scanner
+              </button>
+            </>
           )}
 
           <div style={{ textAlign: 'center', paddingTop: 4 }}>
@@ -542,43 +492,6 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               <Lock size={16} /> Open Reset Password Form
             </button>
           )}
-        </section>
-      )}
-
-      {/* MAGIC LINK VIEW */}
-      {view === 'magic' && (
-        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
-          <button
-            type="button"
-            onClick={() => switchView('login')}
-            style={{
-              alignSelf: 'flex-start',
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-              fontSize: 13,
-              fontWeight: 700,
-            }}
-          >
-            <ArrowLeft size={16} /> Back to Password Log In
-          </button>
-
-          <form onSubmit={handleMagicLinkSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-            <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-              <span className="t-caption" style={{ fontWeight: 700 }}>Email</span>
-              <input
-                type="email"
-                required
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-                placeholder="you@example.com"
-                style={inputStyle}
-              />
-            </label>
-            <button type="submit" className="btn-pill btn-primary" disabled={busy}>
-              <Mail size={17} /> {busy ? 'Sending...' : 'Send Magic Link'}
-            </button>
-          </form>
         </section>
       )}
 
