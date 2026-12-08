@@ -7,6 +7,24 @@ interface QrCodeBoxProps {
   label?: string;
 }
 
+export async function downloadQrPng(value: string, filename: string): Promise<void> {
+  if (!value) return;
+  const url = await QRCode.toDataURL(value, {
+    width: 640,
+    margin: 3,
+    color: {
+      dark: '#141416',
+      light: '#FFFFFF',
+    },
+  });
+  const link = document.createElement('a');
+  link.href = url;
+  link.download = filename;
+  document.body.appendChild(link);
+  link.click();
+  document.body.removeChild(link);
+}
+
 export const QrCodeBox: React.FC<QrCodeBoxProps> = ({
   value,
   size = 200,
