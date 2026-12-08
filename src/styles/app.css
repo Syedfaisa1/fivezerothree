@@ -818,10 +818,46 @@
   .splash-glow,
   .splash-buddy,
   .splash-share-chip,
-  .splash-progress-bar {
+  .splash-progress-bar,
+  .onb-float,
+  .onb-float-slow,
+  .onb-spark {
     animation: none;
   }
   .splash-progress-bar {
     width: 100%;
+  }
+}
+
+/* Slick Geometric & Bento Onboarding Carousel */
+.onb-float {
+  animation: onbFloat 3.6s ease-in-out infinite alternate;
+}
+
+.onb-float-slow {
+  animation: onbFloat 4.8s ease-in-out infinite alternate-reverse;
+}
+
+.onb-spark {
+  animation: onbSpark 2.4s ease-in-out infinite;
+}
+
+@keyframes onbFloat {
+  0% {
+    transform: translateY(0px) rotate(0deg);
+  }
+  100% {
+    transform: translateY(-7px) rotate(1.5deg);
+  }
+}
+
+@keyframes onbSpark {
+  0%, 100% {
+    transform: scale(0.92) rotate(0deg);
+    opacity: 0.75;
+  }
+  50% {
+    transform: scale(1.12) rotate(12deg);
+    opacity: 1;
   }
 }

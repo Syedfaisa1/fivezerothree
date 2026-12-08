@@ -46,6 +46,7 @@ import { AuthRoomGate } from './components/AuthRoomGate';
 import { BottomTabBar } from './components/BottomTabBar';
 import { BeforeInstallPromptEvent, InstallGuideSheet } from './components/InstallGuideSheet';
 import { MfaGateScreen } from './components/MfaGateScreen';
+import { OnboardingCarousel } from './components/OnboardingCarousel';
 import { QrInviteLanding } from './components/QrInviteLanding';
 import { RoomSetupScreen } from './components/RoomSetupScreen';
 import { ShowcaseGallery } from './components/ShowcaseGallery';
@@ -64,6 +65,7 @@ import { SettlementScreen } from './screens/SettlementScreen';
 const STORAGE_KEY = 'roomsplit-dynamic-v1';
 const PENDING_CLAIM_KEY = 'roomsplit-pending-claim';
 const INVITE_ACCEPTED_KEY = 'roomsplit-invite-accepted';
+const ONBOARDING_DONE_KEY = 'roomsplit-onboarding-done';
 const PRIMARY_TABS = ['home', 'expenses', 'menu', 'more'] as const;
 type PrimaryTab = (typeof PRIMARY_TABS)[number];
 
@@ -136,6 +138,14 @@ export const App: React.FC = () => {
   const [minSplashDone, setMinSplashDone] = useState(showcaseMode);
   const [splashVisible, setSplashVisible] = useState(!showcaseMode);
   const [splashFadingOut, setSplashFadingOut] = useState(false);
+  const [onboardingDone, setOnboardingDone] = useState<boolean>(() => {
+    try {
+      return localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
+    } catch {
+      return false;
+    }
+  });
+  const [tourPreviewOpen, setTourPreviewOpen] = useState(false);
 
   // Auth, MFA & Room state
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
@@ -899,9 +909,29 @@ export const App: React.FC = () => {
     }
   };
 
+  const completeOnboarding = (targetView: AuthView) => {
+    setOnboardingDone(true);
+    setTourPreviewOpen(false);
+    setAuthView(targetView);
+    try {
+      localStorage.setItem(ONBOARDING_DONE_KEY, '1');
+    } catch {
+      // Ignore
+    }
+  };
+
   const renderActiveScreen = () => {
     if (authLoading) {
       return null;
+    }
+
+    if (tourPreviewOpen) {
+      return (
+        <OnboardingCarousel
+          onGetStarted={() => setTourPreviewOpen(false)}
+          onLogin={() => setTourPreviewOpen(false)}
+        />
+      );
     }
 
     if (pendingClaimToken && !inviteStepAccepted) {
@@ -927,6 +957,14 @@ export const App: React.FC = () => {
     }
 
     if (!isAuthenticated || recoveryMode) {
+      if (!recoveryMode && !onboardingDone) {
+        return (
+          <OnboardingCarousel
+            onGetStarted={() => completeOnboarding('signup')}
+            onLogin={() => completeOnboarding('login')}
+          />
+        );
+      }
       return (
         <AuthRoomGate
           mode="auth"
@@ -1026,6 +1064,7 @@ export const App: React.FC = () => {
             offlineQueueCount={offlineQueueCount}
             onBack={() => setScreen('more')}
             onOpenInstallGuide={() => setInstallSheetOpen(true)}
+            onOpenTour={() => setTourPreviewOpen(true)}
             onUpdateRoomName={(name) => {
               setState((prev) => ({ ...prev, room: { ...prev.room, name } }));
               if (dbRoomId && isOnline) updateRoomConfigInSupabase(dbRoomId, { name });
@@ -1042,7 +1081,7 @@ export const App: React.FC = () => {
   };
 
   const showAppChrome =
-    isAuthenticated && hasRoom && !recoveryMode && !mfaChallengeFactorId;
+    isAuthenticated && hasRoom && !recoveryMode && !mfaChallengeFactorId && !tourPreviewOpen;
   const isPrimaryTab =
     showAppChrome && (PRIMARY_TABS as readonly ScreenId[]).includes(screen);
 

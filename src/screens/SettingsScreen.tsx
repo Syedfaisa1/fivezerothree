@@ -47,6 +47,7 @@ interface SettingsScreenProps {
   offlineQueueCount: number;
   onBack: () => void;
   onOpenInstallGuide: () => void;
+  onOpenTour?: () => void;
   onUpdateRoomName: (name: string) => void;
   onUpdateSettings: (patch: Partial<AppSettings>) => void;
   onToggleCategory: (catId: CategoryId) => void;
@@ -63,6 +64,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   offlineQueueCount,
   onBack,
   onOpenInstallGuide,
+  onOpenTour,
   onUpdateRoomName,
   onUpdateSettings,
   onToggleCategory,
@@ -303,6 +305,17 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
       >
         <Download size={18} /> Install RoomSplit on Phone
       </button>
+
+      {onOpenTour && (
+        <button
+          type="button"
+          className="btn-pill btn-secondary"
+          onClick={onOpenTour}
+          style={{ width: '100%' }}
+        >
+          View Welcome Onboarding
+        </button>
+      )}
 
       {/* Room & Supabase Sync Card */}
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
