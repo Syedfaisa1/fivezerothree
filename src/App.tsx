@@ -65,6 +65,7 @@ import { SettlementScreen } from './screens/SettlementScreen';
 
 const STORAGE_KEY = 'roomsplit-dynamic-v1';
 const PENDING_CLAIM_KEY = 'roomsplit-pending-claim';
+const PENDING_CLAIM_NAME_KEY = 'roomsplit-pending-claim-name';
 const INVITE_ACCEPTED_KEY = 'roomsplit-invite-accepted';
 const ONBOARDING_DONE_KEY = 'roomsplit-onboarding-done';
 const PRIMARY_TABS = ['home', 'expenses', 'menu', 'more'] as const;
@@ -214,9 +215,35 @@ export const App: React.FC = () => {
     setInviteStepAccepted(false);
     try {
       sessionStorage.removeItem(PENDING_CLAIM_KEY);
+      sessionStorage.removeItem(PENDING_CLAIM_NAME_KEY);
       sessionStorage.removeItem(INVITE_ACCEPTED_KEY);
+      localStorage.removeItem(PENDING_CLAIM_NAME_KEY);
     } catch {
       // Ignore
+    }
+  }, []);
+
+  const savePendingClaimName = useCallback((chosenName: string) => {
+    try {
+      const trimmed = chosenName.trim();
+      if (trimmed) {
+        sessionStorage.setItem(PENDING_CLAIM_NAME_KEY, trimmed);
+        localStorage.setItem(PENDING_CLAIM_NAME_KEY, trimmed);
+      }
+    } catch {
+      // Ignore
+    }
+  }, []);
+
+  const readPendingClaimName = useCallback((): string | undefined => {
+    try {
+      return (
+        sessionStorage.getItem(PENDING_CLAIM_NAME_KEY) ||
+        localStorage.getItem(PENDING_CLAIM_NAME_KEY) ||
+        undefined
+      );
+    } catch {
+      return undefined;
     }
   }, []);
 
@@ -262,7 +289,8 @@ export const App: React.FC = () => {
       }
 
       if (claimToken && accepted) {
-        const res = await claimMemberByTokenInSupabase(claimToken);
+        const desiredName = readPendingClaimName();
+        const res = await claimMemberByTokenInSupabase(claimToken, desiredName);
         clearPendingClaim();
         if (res.roomId) {
           setDbRoomId(res.roomId);
@@ -491,7 +519,7 @@ export const App: React.FC = () => {
     if (!isSupabaseConfigured) {
       return 'Connect Supabase in .env to claim roommate QR codes across phones.';
     }
-    const res = await claimMemberByTokenInSupabase(token);
+    const res = await claimMemberByTokenInSupabase(token, readPendingClaimName());
     if (res.error || !res.roomId || !userId) {
       return res.error || 'Invalid or expired QR invite token';
     }
@@ -979,6 +1007,7 @@ export const App: React.FC = () => {
           onCreateRoom={handleCreateDbRoom}
           onJoinRoom={handleJoinDbRoom}
           onClaimByToken={handleClaimByToken}
+          onSaveInviteName={savePendingClaimName}
           onDetectedClaimToken={(token) => {
             setPendingClaimToken(token);
             setInviteStepAccepted(true);

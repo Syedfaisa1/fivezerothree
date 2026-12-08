@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft,
   CheckCircle2,
@@ -31,6 +31,8 @@ export type AuthView = 'login' | 'signup' | 'forgot' | 'update-password';
 
 interface AuthPagesProps {
   initialView?: AuthView;
+  inviteContext?: { roomName?: string; memberName?: string } | null;
+  onSaveInviteName?: (name: string) => void;
   onLocalAuthenticated: (user: LocalAccount) => void;
   onPasswordUpdated?: () => void;
   onOpenQrScanner?: () => void;
@@ -38,12 +40,15 @@ interface AuthPagesProps {
 
 export const AuthPages: React.FC<AuthPagesProps> = ({
   initialView = 'login',
+  inviteContext = null,
+  onSaveInviteName,
   onLocalAuthenticated,
   onPasswordUpdated,
   onOpenQrScanner,
 }) => {
-  const [view, setView] = useState<AuthView>(initialView);
-  const [name, setName] = useState('');
+  const [view, setView] = useState<AuthView>(inviteContext ? 'signup' : initialView);
+  const [name, setName] = useState(inviteContext?.memberName || '');
+  const prefilledInviteNameRef = useRef(inviteContext?.memberName || '');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
@@ -52,6 +57,19 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   const [info, setInfo] = useState('');
+
+  useEffect(() => {
+    if (!inviteContext) return;
+    if (
+      inviteContext.memberName &&
+      inviteContext.memberName !== prefilledInviteNameRef.current &&
+      !name.trim()
+    ) {
+      prefilledInviteNameRef.current = inviteContext.memberName;
+      setName(inviteContext.memberName);
+    }
+    setView((prev) => (prev === 'login' ? 'signup' : prev));
+  }, [inviteContext, name]);
 
   const clearFeedback = () => {
     setError('');
@@ -103,6 +121,10 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
     if (password !== confirmPassword) {
       setError('Passwords do not match.');
       return;
+    }
+
+    if (inviteContext) {
+      onSaveInviteName?.(name.trim());
     }
 
     if (isSupabaseConfigured) {
@@ -239,13 +261,19 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
         <div>
           <h1 className="t-title" style={{ margin: 0, fontSize: 25 }}>
             {view === 'login' && 'Welcome back'}
-            {view === 'signup' && 'Create your account'}
+            {view === 'signup' &&
+              (inviteContext
+                ? `Join ${inviteContext.roomName || 'your room'}`
+                : 'Create your account')}
             {view === 'forgot' && 'Reset password'}
             {view === 'update-password' && 'Set new password'}
           </h1>
           <p className="t-caption" style={{ margin: '4px 0 0' }}>
             {view === 'login' && 'Your flat. Your split. Zero drama.'}
-            {view === 'signup' && 'Join your roommates or create a new flat.'}
+            {view === 'signup' &&
+              (inviteContext
+                ? 'Review or rename your name, then set a password to join.'
+                : 'Join your roommates or create a new flat.')}
             {view === 'forgot' && 'Enter your email for a password reset link.'}
             {view === 'update-password' && 'Choose a strong password (min 6 characters).'}
           </p>
@@ -371,6 +399,11 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
                 placeholder="Enter your name"
                 style={inputStyle}
               />
+              {inviteContext && (
+                <span className="t-caption" style={{ fontSize: 11.5 }}>
+                  Auto-filled by admin — you can rename it before joining.
+                </span>
+              )}
             </label>
 
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
@@ -430,7 +463,8 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             </label>
 
             <button type="submit" className="btn-pill btn-primary" disabled={busy}>
-              <UserPlus size={18} /> {busy ? 'Creating...' : 'Create Account'}
+              <UserPlus size={18} />{' '}
+              {busy ? 'Joining...' : inviteContext ? 'Join Room' : 'Create Account'}
             </button>
           </form>
 

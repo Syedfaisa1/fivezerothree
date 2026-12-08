@@ -1,6 +1,7 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Camera, KeyRound, LogOut, Plus, QrCode } from 'lucide-react';
 import { LocalAccount } from '../lib/localAuth';
+import { ClaimPreview, previewClaimTokenInSupabase } from '../lib/roomSync';
 import { Member } from '../types';
 import { AuthPages, AuthView } from './AuthPages';
 import { QrScannerModal } from './QrScannerModal';
@@ -18,6 +19,7 @@ interface AuthRoomGateProps {
   onJoinRoom: (inviteCode: string, memberName: string, upiId: string) => Promise<string | null>;
   onClaimByToken: (token: string) => Promise<string | null>;
   onDetectedClaimToken?: (token: string) => void;
+  onSaveInviteName?: (name: string) => void;
 }
 
 export function extractClaimToken(raw: string): string | null {
@@ -53,15 +55,32 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
   onJoinRoom,
   onClaimByToken,
   onDetectedClaimToken,
+  onSaveInviteName,
 }) => {
   const [tab, setTab] = useState<'create' | 'join'>(pendingClaimToken ? 'join' : 'create');
   const [scannerOpen, setScannerOpen] = useState(false);
   const [claimInput, setClaimInput] = useState(pendingClaimToken || '');
+  const [invitePreview, setInvitePreview] = useState<ClaimPreview | null>(null);
   const [inviteCode, setInviteCode] = useState('');
   const [myName, setMyName] = useState('');
   const [myUpi, setMyUpi] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+
+  useEffect(() => {
+    const tokenToPreview = (pendingClaimToken || claimInput || '').trim();
+    if (!tokenToPreview) {
+      setInvitePreview(null);
+      return;
+    }
+    let cancelled = false;
+    previewClaimTokenInSupabase(tokenToPreview).then((res) => {
+      if (!cancelled) setInvitePreview(res);
+    });
+    return () => {
+      cancelled = true;
+    };
+  }, [pendingClaimToken, claimInput]);
 
   if (mode === 'auth') {
     return (
@@ -69,7 +88,9 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
         {pendingClaimToken && (
           <div className="bento-yellow" style={{ padding: '10px 14px', borderRadius: 16 }}>
             <div style={{ fontWeight: 800, fontSize: 13 }}>
-              QR invite detected! Sign in or create an account to join your roommate profile.
+              {invitePreview?.claimed
+                ? 'This QR invite was already claimed. Ask your admin for a new QR.'
+                : `QR invite${invitePreview?.roomName ? ` for ${invitePreview.roomName}` : ''} detected! Confirm your name and set a password below.`}
             </div>
           </div>
         )}
@@ -89,6 +110,15 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
         )}
         <AuthPages
           initialView={authInitialView}
+          inviteContext={
+            pendingClaimToken
+              ? {
+                  roomName: invitePreview?.roomName,
+                  memberName: invitePreview?.memberName,
+                }
+              : null
+          }
+          onSaveInviteName={onSaveInviteName}
           onLocalAuthenticated={onLocalAuthenticated}
           onPasswordUpdated={onPasswordUpdated}
           onOpenQrScanner={() => {

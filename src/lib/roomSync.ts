@@ -76,16 +76,68 @@ export async function joinRoomInSupabase(
   return { roomId: data as string };
 }
 
-export async function claimMemberByTokenInSupabase(
-  claimToken: string
-): Promise<{ roomId?: string; error?: string }> {
-  if (!supabase) return { error: 'Supabase not configured' };
+export interface ClaimPreview {
+  valid: boolean;
+  roomName?: string;
+  memberName?: string;
+  claimed?: boolean;
+}
 
-  const { data, error } = await supabase.rpc('claim_member_by_token', {
+export async function previewClaimTokenInSupabase(
+  claimToken: string
+): Promise<ClaimPreview> {
+  if (!supabase || !claimToken.trim()) return { valid: false };
+
+  const { data, error } = await supabase.rpc('preview_claim_token', {
     p_claim_token: claimToken.trim(),
   });
 
-  if (error) return { error: error.message };
+  if (error || !data || typeof data !== 'object') {
+    return { valid: false };
+  }
+
+  const parsed = data as Record<string, unknown>;
+  return {
+    valid: Boolean(parsed.valid),
+    roomName: typeof parsed.roomName === 'string' ? parsed.roomName : undefined,
+    memberName: typeof parsed.memberName === 'string' ? parsed.memberName : undefined,
+    claimed: Boolean(parsed.claimed),
+  };
+}
+
+export async function claimMemberByTokenInSupabase(
+  claimToken: string,
+  memberName?: string
+): Promise<{ roomId?: string; error?: string }> {
+  if (!supabase) return { error: 'Supabase not configured' };
+
+  const trimmedName = memberName?.trim() || null;
+  const { data, error } = await supabase.rpc('claim_member_by_token', {
+    p_claim_token: claimToken.trim(),
+    ...(trimmedName ? { p_member_name: trimmedName } : {}),
+  });
+
+  if (error) {
+    // Fallback if Supabase still has the 1-arg claim_member_by_token from migration 002
+    if (trimmedName && error.message.includes('claim_member_by_token')) {
+      const retry = await supabase.rpc('claim_member_by_token', {
+        p_claim_token: claimToken.trim(),
+      });
+      if (retry.error) return { error: retry.error.message };
+      const roomId = retry.data as string;
+      const { data: userData } = await supabase.auth.getUser();
+      if (userData.user?.id) {
+        await supabase
+          .from('members')
+          .update({ name: trimmedName })
+          .eq('room_id', roomId)
+          .eq('user_id', userData.user.id);
+      }
+      return { roomId };
+    }
+    return { error: error.message };
+  }
+
   return { roomId: data as string };
 }
 
