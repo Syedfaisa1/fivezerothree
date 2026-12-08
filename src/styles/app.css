@@ -461,6 +461,16 @@
   animation: slideUp var(--transition) ease-out;
 }
 
+.sheet-drag-zone {
+  touch-action: none;
+  cursor: grab;
+  flex-shrink: 0;
+}
+
+.sheet-drag-zone:active {
+  cursor: grabbing;
+}
+
 .sheet-handle {
   width: 42px;
   height: 5px;
@@ -482,6 +492,7 @@
 .sheet-body {
   padding: 14px 16px;
   overflow-y: auto;
+  overscroll-behavior-y: contain;
   display: flex;
   flex-direction: column;
   gap: 12px;
