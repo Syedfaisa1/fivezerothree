@@ -407,7 +407,7 @@ export const App: React.FC = () => {
     document.documentElement.setAttribute('data-theme', resolvedTheme);
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) {
-      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0E0E10' : '#F6F5F0');
+      metaTheme.setAttribute('content', resolvedTheme === 'dark' ? '#0E0E10' : '#F6F4EE');
     }
   }, [resolvedTheme]);
 
