@@ -18,62 +18,61 @@ export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   const isMoreActive = MORE_SUB_SCREENS.includes(activeScreen);
 
   return (
-    <nav className="bottom-nav" aria-label="Main navigation">
-      <button
-        type="button"
-        className="nav-item"
-        aria-current={activeScreen === 'home' ? 'page' : undefined}
-        aria-label="Home"
-        onClick={() => onNavigate('home')}
-      >
-        <Home size={19} strokeWidth={activeScreen === 'home' ? 2.4 : 2} />
-        <span>Home</span>
-      </button>
-
-      <button
-        type="button"
-        className="nav-item"
-        aria-current={activeScreen === 'expenses' ? 'page' : undefined}
-        aria-label="Expenses"
-        onClick={() => onNavigate('expenses')}
-      >
-        <ReceiptText size={19} strokeWidth={activeScreen === 'expenses' ? 2.4 : 2} />
-        <span>Bills</span>
-      </button>
-
-      <div className="nav-add-wrap">
+    <div className="bottom-dock">
+      <nav className="bottom-nav" aria-label="Main navigation">
         <button
           type="button"
-          className="nav-add-btn"
-          aria-label="Add expense"
-          onClick={onOpenAdd}
+          className="nav-item"
+          aria-current={activeScreen === 'home' ? 'page' : undefined}
+          aria-label="Home"
+          onClick={() => onNavigate('home')}
         >
-          <Plus size={25} strokeWidth={2.8} />
+          <Home size={19} strokeWidth={activeScreen === 'home' ? 2.4 : 2} />
+          <span>Home</span>
         </button>
-        <span className="nav-add-label">Add</span>
-      </div>
+
+        <button
+          type="button"
+          className="nav-item"
+          aria-current={activeScreen === 'expenses' ? 'page' : undefined}
+          aria-label="Expenses"
+          onClick={() => onNavigate('expenses')}
+        >
+          <ReceiptText size={19} strokeWidth={activeScreen === 'expenses' ? 2.4 : 2} />
+          <span>Bills</span>
+        </button>
+
+        <button
+          type="button"
+          className="nav-item"
+          aria-current={activeScreen === 'menu' ? 'page' : undefined}
+          aria-label="Menu"
+          onClick={() => onNavigate('menu')}
+        >
+          <UtensilsCrossed size={19} strokeWidth={activeScreen === 'menu' ? 2.4 : 2} />
+          <span>Menu</span>
+        </button>
+
+        <button
+          type="button"
+          className="nav-item"
+          aria-current={isMoreActive ? 'page' : undefined}
+          aria-label="More screens"
+          onClick={() => onNavigate('more')}
+        >
+          <LayoutGrid size={19} strokeWidth={isMoreActive ? 2.4 : 2} />
+          <span>More</span>
+        </button>
+      </nav>
 
       <button
         type="button"
-        className="nav-item"
-        aria-current={activeScreen === 'menu' ? 'page' : undefined}
-        aria-label="Menu"
-        onClick={() => onNavigate('menu')}
+        className="nav-add-btn"
+        aria-label="Add expense"
+        onClick={onOpenAdd}
       >
-        <UtensilsCrossed size={19} strokeWidth={activeScreen === 'menu' ? 2.4 : 2} />
-        <span>Menu</span>
+        <Plus size={26} strokeWidth={2.6} />
       </button>
-
-      <button
-        type="button"
-        className="nav-item"
-        aria-current={isMoreActive ? 'page' : undefined}
-        aria-label="More screens"
-        onClick={() => onNavigate('more')}
-      >
-        <LayoutGrid size={19} strokeWidth={isMoreActive ? 2.4 : 2} />
-        <span>More</span>
-      </button>
-    </nav>
+    </div>
   );
 };

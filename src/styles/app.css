@@ -379,19 +379,28 @@
   white-space: nowrap;
 }
 
-/* Floating Dark Pill Bottom Dock (inspired by screenshots 5, 6, 7) */
-.bottom-nav {
+/* Floating Dark Pill Bottom Dock + Separate Right Action Button */
+.bottom-dock {
   position: absolute;
   left: 12px;
   right: 12px;
   bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  z-index: 30;
+}
+
+.bottom-nav {
+  flex: 1;
+  min-width: 0;
   background: var(--dock-bg);
   border-radius: 30px;
-  padding: 6px 8px;
+  padding: 6px;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   align-items: center;
-  z-index: 30;
+  gap: 2px;
   box-shadow: 0 14px 32px rgba(0, 0, 0, 0.28);
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -406,7 +415,7 @@
   font-size: 10.5px;
   font-weight: 600;
   color: var(--dock-text);
-  border-radius: 20px;
+  border-radius: 24px;
 }
 
 .nav-item[aria-current='page'] {
@@ -415,27 +424,17 @@
   font-weight: 700;
 }
 
-.nav-add-wrap {
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  justify-content: center;
-}
-
 .nav-add-btn {
-  width: 50px;
-  height: 50px;
+  width: 60px;
+  height: 60px;
+  flex-shrink: 0;
   border-radius: 9999px;
   background: var(--accent-orange);
   color: #141416;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 0 6px 16px rgba(255, 107, 53, 0.45);
-}
-
-.nav-add-label {
-  display: none;
+  box-shadow: none;
 }
 
 .sheet-backdrop {
