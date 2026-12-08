@@ -148,6 +148,7 @@ export const App: React.FC = () => {
   });
   const [tourPreviewOpen, setTourPreviewOpen] = useState(false);
   const [profileSidebarOpen, setProfileSidebarOpen] = useState(false);
+  const [quickMenuOpen, setQuickMenuOpen] = useState(false);
 
   // Auth, MFA & Room state
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
@@ -1136,7 +1137,7 @@ export const App: React.FC = () => {
               <SwipeTabPager
                 tabs={PRIMARY_TABS}
                 activeTab={screen as PrimaryTab}
-                disabled={addSheetOpen || installSheetOpen || profileSidebarOpen}
+                disabled={addSheetOpen || installSheetOpen || profileSidebarOpen || quickMenuOpen}
                 onSelectTab={(tab) => handleNavigate(tab)}
                 renderTab={renderPrimaryTab}
               />
@@ -1158,6 +1159,9 @@ export const App: React.FC = () => {
           {showAppChrome && (
             <BottomTabBar
               activeScreen={screen}
+              quickMenuOpen={quickMenuOpen}
+              onToggleQuickMenu={() => setQuickMenuOpen((v) => !v)}
+              onCloseQuickMenu={() => setQuickMenuOpen(false)}
               onNavigate={(s) => handleNavigate(s)}
               onOpenAdd={() => {
                 setEditingExpense(null);
