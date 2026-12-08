@@ -11,6 +11,7 @@
   html, body {
     margin: 0;
     padding: 0;
+    height: 100%;
     font-family: var(--font-sans);
     background: var(--bg);
     color: var(--text-primary);
@@ -49,7 +50,9 @@
 }
 
 .desktop-stage {
-  min-height: 100dvh;
+  height: 100vh;
+  height: 100dvh;
+  overflow: hidden;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -63,6 +66,9 @@
 
 @media (min-width: 520px) {
   .desktop-stage {
+    height: auto;
+    min-height: 100dvh;
+    overflow: visible;
     background: radial-gradient(circle at top left, #EFEAE0 0%, #E4DEC9 100%);
     padding: 16px 16px 28px;
   }
@@ -127,9 +133,10 @@
 .phone-shell {
   position: relative;
   width: 100%;
-  max-width: 430px;
-  min-width: 320px;
-  min-height: 100dvh;
+  max-width: 100%;
+  min-width: 0;
+  height: 100vh;
+  height: 100dvh;
   background: var(--bg);
   color: var(--text-primary);
   display: flex;
@@ -162,6 +169,7 @@
 
 .screen-scroll {
   flex: 1;
+  min-height: 0;
   overflow-y: auto;
   overflow-x: hidden;
   padding: calc(14px + env(safe-area-inset-top, 0px)) 16px calc(108px + env(safe-area-inset-bottom, 0px));
@@ -443,6 +451,24 @@
   background: var(--surface);
   color: var(--text-primary);
   border: 1px solid var(--border);
+}
+
+@media (max-width: 360px) {
+  .bottom-dock {
+    left: 8px;
+    right: 8px;
+    gap: 6px;
+  }
+
+  .nav-add-btn {
+    width: 54px;
+    height: 54px;
+  }
+
+  .nav-item {
+    min-height: 44px;
+    font-size: 10px;
+  }
 }
 
 .quick-menu-backdrop {

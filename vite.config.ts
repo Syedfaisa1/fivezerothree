@@ -12,7 +12,7 @@ export default defineConfig({
         name: 'RoomSplit — Room 503',
         short_name: 'RoomSplit',
         description: 'Minimal flatmate expense splitter, meal tracker, and UPI settlement.',
-        theme_color: '#FF6B35',
+        theme_color: '#F6F5F0',
         background_color: '#F6F5F0',
         display: 'standalone',
         orientation: 'portrait',
