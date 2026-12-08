@@ -669,3 +669,148 @@
   background: #FF6B35;
   color: #141416;
 }
+
+/* Friendly Room & Split Opening Splash Screen */
+.splash-overlay {
+  position: absolute;
+  inset: 0;
+  z-index: 80;
+  background: var(--bg);
+  color: var(--text-primary);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 28px 22px;
+  overflow: hidden;
+  transition: opacity 300ms ease, transform 300ms ease;
+}
+
+.splash-overlay.is-fading {
+  opacity: 0;
+  transform: scale(1.02);
+  pointer-events: none;
+}
+
+.splash-glow {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(42px);
+  opacity: 0.35;
+  pointer-events: none;
+  animation: splashFloat 4.2s ease-in-out infinite alternate;
+}
+
+.splash-buddy {
+  display: inline-flex;
+  animation: splashHop 1.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite;
+  transform-origin: bottom center;
+}
+
+.splash-buddy-2 {
+  animation-delay: 0.18s;
+}
+
+.splash-buddy-3 {
+  animation-delay: 0.36s;
+}
+
+.splash-split-card {
+  width: 100%;
+  max-width: 286px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 24px;
+  padding: 14px 16px;
+  box-shadow: 0 12px 28px rgba(20, 20, 22, 0.08);
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.splash-share-chip {
+  flex: 1;
+  border-radius: 14px;
+  padding: 7px 6px;
+  text-align: center;
+  font-size: 11px;
+  font-weight: 800;
+  color: #141416;
+  animation: splashChipPop 1.6s ease-in-out infinite;
+}
+
+.splash-share-chip-2 {
+  animation-delay: 0.2s;
+}
+
+.splash-share-chip-3 {
+  animation-delay: 0.4s;
+}
+
+.splash-progress-track {
+  width: 164px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.splash-progress-bar {
+  height: 100%;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, #FF6B35, #FFD447, #8B7CF6);
+  animation: splashLoadFill 1.35s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes splashHop {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+  }
+  35% {
+    transform: translateY(-10px) scale(1.06, 0.96);
+  }
+  55% {
+    transform: translateY(-2px) scale(0.98, 1.03);
+  }
+}
+
+@keyframes splashChipPop {
+  0%, 100% {
+    transform: translateY(0) scale(1);
+    opacity: 0.88;
+  }
+  50% {
+    transform: translateY(-3px) scale(1.04);
+    opacity: 1;
+  }
+}
+
+@keyframes splashFloat {
+  0% {
+    transform: translate(0, 0) scale(1);
+  }
+  100% {
+    transform: translate(12px, -14px) scale(1.08);
+  }
+}
+
+@keyframes splashLoadFill {
+  0% {
+    width: 12%;
+  }
+  100% {
+    width: 100%;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .splash-glow,
+  .splash-buddy,
+  .splash-share-chip,
+  .splash-progress-bar {
+    animation: none;
+  }
+  .splash-progress-bar {
+    width: 100%;
+  }
+}

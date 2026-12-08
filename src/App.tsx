@@ -50,6 +50,7 @@ import { QrInviteLanding } from './components/QrInviteLanding';
 import { RoomSetupScreen } from './components/RoomSetupScreen';
 import { ShowcaseGallery } from './components/ShowcaseGallery';
 import { Snackbar } from './components/Snackbar';
+import { SplashLoadingScreen } from './components/SplashLoadingScreen';
 import { SwipeTabPager } from './components/SwipeTabPager';
 import { ExpensesScreen } from './screens/ExpensesScreen';
 import { HomeScreen } from './screens/HomeScreen';
@@ -132,6 +133,9 @@ export const App: React.FC = () => {
     if (typeof window === 'undefined') return false;
     return new URLSearchParams(window.location.search).get('showcase') === '1';
   });
+  const [minSplashDone, setMinSplashDone] = useState(showcaseMode);
+  const [splashVisible, setSplashVisible] = useState(!showcaseMode);
+  const [splashFadingOut, setSplashFadingOut] = useState(false);
 
   // Auth, MFA & Room state
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
@@ -159,6 +163,19 @@ export const App: React.FC = () => {
     message: string;
     prevSnapshot: RoomSplitState | null;
   } | null>(null);
+
+  useEffect(() => {
+    if (showcaseMode) return;
+    const t = window.setTimeout(() => setMinSplashDone(true), 1350);
+    return () => window.clearTimeout(t);
+  }, [showcaseMode]);
+
+  useEffect(() => {
+    if (!minSplashDone || authLoading || !splashVisible) return;
+    setSplashFadingOut(true);
+    const t = window.setTimeout(() => setSplashVisible(false), 300);
+    return () => window.clearTimeout(t);
+  }, [minSplashDone, authLoading, splashVisible]);
   const snackTimerRef = useRef<number | null>(null);
 
   const [systemDark, setSystemDark] = useState(() =>
@@ -884,12 +901,7 @@ export const App: React.FC = () => {
 
   const renderActiveScreen = () => {
     if (authLoading) {
-      return (
-        <div style={{ display: 'flex', flexDirection: 'column', gap: 12, paddingTop: 12 }}>
-          <div className="skeleton" style={{ height: 140 }} />
-          <div className="skeleton" style={{ height: 90 }} />
-        </div>
-      );
+      return null;
     }
 
     if (pendingClaimToken && !inviteStepAccepted) {
@@ -1150,6 +1162,13 @@ export const App: React.FC = () => {
               canUndo={Boolean(snackbar.prevSnapshot)}
               onUndo={handleUndo}
               onDismiss={() => setSnackbar(null)}
+            />
+          )}
+
+          {splashVisible && (
+            <SplashLoadingScreen
+              fadingOut={splashFadingOut}
+              roomName={state.room.name}
             />
           )}
         </div>
