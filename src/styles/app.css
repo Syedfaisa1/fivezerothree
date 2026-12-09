@@ -1238,14 +1238,24 @@
   }
 
   .auth-hero-card {
-    padding: 36px 28px 0 !important;
-    gap: 16px !important;
-    justify-content: center;
+    padding: 28px 28px 0 !important;
+    gap: 12px !important;
+  }
+
+  .auth-hero-center {
+    margin: auto 0;
+    gap: 14px !important;
+  }
+
+  .auth-hero-logo {
+    width: 68px;
+    height: 68px;
+    border-radius: 20px !important;
   }
 
   .auth-hero-mascot {
-    margin-top: auto !important;
-    padding-top: 12px;
+    margin-top: 0 !important;
+    padding-top: 4px;
   }
 
   .auth-form-col {

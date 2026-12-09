@@ -292,49 +292,71 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
         }}
       >
         <div
+          className="auth-hero-center"
           style={{
-            width: '100%',
             display: 'flex',
-            justifyContent: 'center',
+            flexDirection: 'column',
             alignItems: 'center',
+            gap: 10,
           }}
         >
-          <span
+          <div
             style={{
-              fontWeight: 800,
-              fontSize: 12,
-              letterSpacing: '0.06em',
-              padding: '4px 12px',
-              borderRadius: 999,
-              background: '#FFD447',
-              color: '#141416',
+              width: '100%',
+              display: 'flex',
+              justifyContent: 'center',
+              alignItems: 'center',
             }}
           >
-            PADPAY
-          </span>
-        </div>
+            <span
+              style={{
+                fontWeight: 800,
+                fontSize: 12,
+                letterSpacing: '0.06em',
+                padding: '4px 12px',
+                borderRadius: 999,
+                background: '#FFD447',
+                color: '#141416',
+              }}
+            >
+              PADPAY
+            </span>
+          </div>
 
-        <MascotTrio size={36} />
+          <img
+            src="/icon.svg"
+            alt="PadPay logo"
+            className="auth-hero-logo"
+            width={56}
+            height={56}
+            style={{
+              borderRadius: 16,
+              boxShadow: '0 8px 20px rgba(0, 0, 0, 0.08)',
+            }}
+          />
 
-        <div>
-          <h1 className="t-title" style={{ margin: 0, fontSize: 25 }}>
-            {view === 'login' && 'Welcome back'}
-            {view === 'signup' &&
-              (inviteContext
-                ? `Join ${inviteContext.roomName || 'your room'}`
-                : 'Create your account')}
-            {view === 'forgot' && 'Reset password'}
-            {view === 'update-password' && 'Set new password'}
-          </h1>
-          <p className="t-caption" style={{ margin: '4px 0 0' }}>
-            {view === 'login' && 'Your flat. Your split. Zero drama.'}
-            {view === 'signup' &&
-              (inviteContext
-                ? 'Review or rename your name, then set a password to join.'
-                : 'Join your roommates or create a new flat.')}
-            {view === 'forgot' && 'Enter your email for a password reset link.'}
-            {view === 'update-password' && 'Choose a strong password (min 6 characters).'}
-          </p>
+          <MascotTrio size={36} />
+
+          <div>
+            <h1 className="t-title" style={{ margin: 0, fontSize: 25 }}>
+              {view === 'login' && 'Welcome back'}
+              {view === 'signup' &&
+                (inviteContext
+                  ? `Join ${inviteContext.roomName || 'your room'}`
+                  : 'Create your account')}
+              {view === 'forgot' && 'Reset password'}
+              {view === 'update-password' && 'Set new password'}
+            </h1>
+            <p className="t-caption" style={{ margin: '4px 0 0' }}>
+              {view === 'login' && 'Your flat. Your split. Zero drama.'}
+              {view === 'signup' &&
+                (inviteContext
+                  ? 'Review or rename your name, then set a password to join.'
+                  : 'Join your roommates or create a new flat.')}
+              {view === 'forgot' && 'Enter your email for a password reset link.'}
+              {view === 'update-password' && 'Choose a strong password (min 6 characters).'}
+            </p>
+          </div>
         </div>
 
         <div className="auth-hero-mascot" style={{ marginTop: 2, lineHeight: 0 }}>
