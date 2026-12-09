@@ -201,16 +201,15 @@ export const App: React.FC = () => {
 
   useEffect(() => {
     if (showcaseMode) return;
-    const t = window.setTimeout(() => setMinSplashDone(true), 1350);
+    const t = window.setTimeout(() => setMinSplashDone(true), 2200);
     return () => window.clearTimeout(t);
   }, [showcaseMode]);
 
-  useEffect(() => {
-    if (!minSplashDone || authLoading || !splashVisible) return;
+  const handleSplashComplete = useCallback(() => {
+    if (!splashVisible || splashFadingOut) return;
     setSplashFadingOut(true);
-    const t = window.setTimeout(() => setSplashVisible(false), 300);
-    return () => window.clearTimeout(t);
-  }, [minSplashDone, authLoading, splashVisible]);
+    window.setTimeout(() => setSplashVisible(false), 280);
+  }, [splashVisible, splashFadingOut]);
   const snackTimerRef = useRef<number | null>(null);
 
   const [systemDark, setSystemDark] = useState(() =>
@@ -1420,8 +1419,10 @@ export const App: React.FC = () => {
 
           {splashVisible && (
             <SplashLoadingScreen
+              isLoaded={minSplashDone && !authLoading}
               fadingOut={splashFadingOut}
-              roomName={state.room.name}
+              roomName={showAppChrome ? state.room.name : undefined}
+              onComplete={handleSplashComplete}
             />
           )}
         </div>

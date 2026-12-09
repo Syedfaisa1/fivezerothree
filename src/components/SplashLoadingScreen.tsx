@@ -1,188 +1,309 @@
-import React from 'react';
-import { Home, ReceiptText, Sparkles } from 'lucide-react';
+import React, { useEffect, useState } from 'react';
+import { motion } from 'framer-motion';
+import { ArrowRight } from 'lucide-react';
 
 interface SplashLoadingScreenProps {
+  isLoaded: boolean;
   fadingOut?: boolean;
   roomName?: string;
+  onComplete?: () => void;
 }
 
+type SplashStage = 'coral' | 'squircle' | 'land' | 'idle' | 'glide' | 'settled';
+
 /**
- * Playful room-and-friends splash screen shown while the app boots.
+ * 6-stage Framer Motion splash-to-onboarding loader using the PadPay split-house SVG:
+ * 0.0s-0.7s: Full-screen #bg-coral with centered #eyes + #mouth and blink
+ * 0.7s-1.1s: #bg-coral scales inward (cubic-bezier(0.22, 1, 0.36, 1)) revealing #house-shape
+ * 1.1s-1.5s: #bg-coral fades out as #house-shape lands with spring squash-and-stretch
+ * 1.5s-2.8s: Loop float (+/-4px), tilt (+/-3deg), and sideways eye glance until isLoaded
+ * 2.8s-3.2s: #house-shape glides up and scales to 0.75 as warm gradient fades in
+ * 3.2s+: Settled in top header while welcome text & CTA slide up and fade in
  */
 export const SplashLoadingScreen: React.FC<SplashLoadingScreenProps> = ({
+  isLoaded,
   fadingOut = false,
   roomName,
+  onComplete,
 }) => {
+  const [stage, setStage] = useState<SplashStage>('coral');
+
+  // Stages 1 -> 2 -> 3 -> 4 timeline
+  useEffect(() => {
+    const t1 = window.setTimeout(() => setStage('squircle'), 700);
+    const t2 = window.setTimeout(() => setStage('land'), 1100);
+    const t3 = window.setTimeout(() => setStage('idle'), 1500);
+    return () => {
+      window.clearTimeout(t1);
+      window.clearTimeout(t2);
+      window.clearTimeout(t3);
+    };
+  }, []);
+
+  // Stages 5 -> 6 once idle loop has played and app data is loaded
+  useEffect(() => {
+    if (!isLoaded || (stage !== 'idle' && stage !== 'land')) return;
+    const minLoopDelay = stage === 'land' ? 900 : 500;
+    const tGlide = window.setTimeout(() => setStage('glide'), minLoopDelay);
+    return () => window.clearTimeout(tGlide);
+  }, [isLoaded, stage]);
+
+  useEffect(() => {
+    if (stage !== 'glide') return;
+    const tSettled = window.setTimeout(() => setStage('settled'), 400);
+    return () => window.clearTimeout(tSettled);
+  }, [stage]);
+
+  useEffect(() => {
+    if (stage !== 'settled' || !onComplete) return;
+    const tDone = window.setTimeout(() => onComplete(), 650);
+    return () => window.clearTimeout(tDone);
+  }, [stage, onComplete]);
+
+  const showSquircle = stage !== 'coral';
+  const hideBgCoral = stage === 'land' || stage === 'idle' || stage === 'glide' || stage === 'settled';
+  const showHouse = stage !== 'coral';
+  const isGlidingOrSettled = stage === 'glide' || stage === 'settled';
+  const isSettled = stage === 'settled';
+
   return (
-    <div
-      className={`splash-overlay ${fadingOut ? 'is-fading' : ''}`}
+    <motion.div
+      className="splash-overlay"
       role="status"
       aria-label="Loading PadPay"
+      initial={{ opacity: 1 }}
+      animate={{ opacity: fadingOut ? 0 : 1 }}
+      transition={{ duration: 0.28, ease: 'easeOut' }}
+      style={{
+        background: '#FFFFFF',
+        overflow: 'hidden',
+      }}
     >
-      {/* Cozy ambient room glows */}
-      <div
-        className="splash-glow"
-        style={{ width: 180, height: 180, top: '12%', left: '-40px', background: '#FF6B35' }}
+      {/* Stage 5+: Soft warm gradient backdrop fade-in */}
+      <motion.div
         aria-hidden="true"
-      />
-      <div
-        className="splash-glow"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: isGlidingOrSettled ? 1 : 0 }}
+        transition={{ duration: 0.45, ease: 'easeOut' }}
         style={{
-          width: 190,
-          height: 190,
-          bottom: '14%',
-          right: '-45px',
-          background: '#8B7CF6',
-          animationDelay: '1.1s',
+          position: 'absolute',
+          inset: 0,
+          background:
+            'linear-gradient(180deg, #FAF8F5 0%, #FFF4EE 52%, #FFD9C7 100%)',
+          pointerEvents: 'none',
         }}
-        aria-hidden="true"
       />
 
-      <div
+      {/* Stage 1-3: Full-screen #bg-coral -> inward squircle -> fade out */}
+      <motion.div
+        id="bg-coral"
+        aria-hidden="true"
+        initial={{
+          width: '100%',
+          height: '100%',
+          borderRadius: 0,
+          opacity: 1,
+        }}
+        animate={{
+          width: showSquircle ? 168 : '100%',
+          height: showSquircle ? 168 : '100%',
+          borderRadius: showSquircle ? 40 : 0,
+          opacity: hideBgCoral ? 0 : 1,
+        }}
+        transition={{
+          width: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+          height: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+          borderRadius: { duration: 0.4, ease: [0.22, 1, 0.36, 1] },
+          opacity: { duration: 0.32, ease: 'easeOut' },
+        }}
+        style={{
+          position: 'absolute',
+          background: 'linear-gradient(155deg, #FF7A45 0%, #FF6B35 55%, #F24E1E 100%)',
+          pointerEvents: 'none',
+          zIndex: 1,
+        }}
+      />
+
+      {/* Centered Logo Stage -> Glides Upward & Scales to 0.75 */}
+      <motion.div
+        animate={
+          isGlidingOrSettled
+            ? { y: -120, scale: 0.75, rotate: 0, scaleX: 0.75, scaleY: 0.75 }
+            : stage === 'idle'
+            ? {
+                y: [0, -4, 0, 4, 0],
+                rotate: [0, -3, 0, 3, 0],
+                scale: 1,
+                scaleX: 1,
+                scaleY: 1,
+              }
+            : stage === 'land'
+            ? {
+                y: 0,
+                rotate: 0,
+                scaleX: [1, 1.09, 0.95, 1],
+                scaleY: [1, 0.91, 1.05, 1],
+              }
+            : { y: 0, rotate: 0, scale: 1, scaleX: 1, scaleY: 1 }
+        }
+        transition={
+          isGlidingOrSettled
+            ? { duration: 0.4, ease: [0.22, 1, 0.36, 1] }
+            : stage === 'idle'
+            ? {
+                duration: 2.2,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }
+            : stage === 'land'
+            ? {
+                duration: 0.4,
+                type: 'spring',
+                stiffness: 360,
+                damping: 18,
+              }
+            : { duration: 0.25 }
+        }
         style={{
           position: 'relative',
-          zIndex: 1,
+          zIndex: 2,
           display: 'flex',
-          flexDirection: 'column',
           alignItems: 'center',
-          gap: 18,
-          width: '100%',
+          justifyContent: 'center',
+          width: 136,
+          height: 136,
+          transformOrigin: 'center center',
         }}
       >
-        {/* Room badge */}
-        <div
-          style={{
-            display: 'inline-flex',
-            alignItems: 'center',
-            gap: 6,
-            padding: '6px 12px',
-            borderRadius: 999,
-            background: '#FFD447',
-            color: '#141416',
-            fontSize: 11.5,
-            fontWeight: 800,
-            letterSpacing: '0.03em',
-          }}
-        >
-          <Home size={13} strokeWidth={2.5} />
-          <span>{roomName ? roomName.toUpperCase() : 'ROOM • FRIENDS • SPLIT'}</span>
-        </div>
-
-        {/* Staggered hopping roommate buddies */}
-        <div
-          style={{ display: 'inline-flex', alignItems: 'flex-end', gap: 12, marginTop: 2 }}
+        <svg
+          viewBox="0 0 160 160"
+          width="136"
+          height="136"
+          fill="none"
           aria-hidden="true"
+          style={{ overflow: 'visible' }}
         >
-          <span className="splash-buddy">
-            <svg width="52" height="52" viewBox="0 0 64 64" fill="none">
-              <path
-                d="M18 18C22 10 32 10 35 16C40 10 51 13 51 23C58 27 56 39 49 43C48 52 38 55 32 51C25 56 14 52 14 43C7 38 8 24 18 18Z"
-                fill="#FF6B35"
-              />
-              <path d="M23 30C24 27 27 27 28 30" stroke="#141416" strokeWidth="2.8" strokeLinecap="round" />
-              <path d="M36 30C37 27 40 27 41 30" stroke="#141416" strokeWidth="2.8" strokeLinecap="round" />
-              <path d="M28 36C30 39 34 39 36 36" stroke="#141416" strokeWidth="2.6" strokeLinecap="round" />
-            </svg>
-          </span>
+          {/* Split-House Mark (#house-shape) */}
+          <motion.g
+            id="house-shape"
+            initial={{ opacity: 0, scale: 0.84 }}
+            animate={{
+              opacity: showHouse ? 1 : 0,
+              scale: showHouse ? 1 : 0.84,
+            }}
+            transition={{ duration: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            style={{ transformOrigin: '80px 80px' }}
+          >
+            {/* Left half (white) */}
+            <path
+              d="M76 22C72 22 68 23.5 64.5 26.5L22 62C17.5 65.8 15 71.2 15 77V127C15 135.8 22.2 143 31 143H76V22Z"
+              fill="#FFFFFF"
+              stroke="#FF6B35"
+              strokeWidth="4.5"
+              strokeLinejoin="round"
+            />
+            {/* Right half (warm yellow) */}
+            <path
+              d="M84 22V143H129C137.8 143 145 135.8 145 127V77C145 71.2 142.5 65.8 138 62L95.5 26.5C92 23.5 88 22 84 22Z"
+              fill="#FFD447"
+              stroke="#FF6B35"
+              strokeWidth="4.5"
+              strokeLinejoin="round"
+            />
+          </motion.g>
 
-          <span className="splash-buddy splash-buddy-2">
-            <svg width="56" height="56" viewBox="0 0 64 64" fill="none">
-              <rect x="10" y="14" width="24" height="24" rx="12" fill="#8B7CF6" />
-              <rect x="30" y="14" width="24" height="24" rx="12" fill="#8B7CF6" />
-              <rect x="10" y="30" width="24" height="24" rx="12" fill="#8B7CF6" />
-              <rect x="30" y="30" width="24" height="24" rx="12" fill="#8B7CF6" />
-              <circle cx="25" cy="31" r="2.6" fill="#141416" />
-              <circle cx="39" cy="31" r="2.6" fill="#141416" />
-              <path d="M29 36C31 38 33 38 35 36" stroke="#141416" strokeWidth="2.5" strokeLinecap="round" />
-            </svg>
-          </span>
+          {/* Animated Eyes (#eyes): subtle blink in stage 1, sideways glance in idle */}
+          <motion.g
+            id="eyes"
+            animate={
+              stage === 'coral'
+                ? { scaleY: [1, 1, 0.1, 1, 1], x: 0 }
+                : stage === 'idle'
+                ? {
+                    x: [0, -3.5, -3.5, 3.5, 3.5, 0],
+                    scaleY: [1, 1, 1, 0.12, 1, 1],
+                  }
+                : { x: 0, scaleY: 1 }
+            }
+            transition={
+              stage === 'coral'
+                ? { duration: 0.65, times: [0, 0.45, 0.62, 0.78, 1], ease: 'easeInOut' }
+                : stage === 'idle'
+                ? { duration: 2.2, repeat: Infinity, ease: 'easeInOut' }
+                : { duration: 0.2 }
+            }
+            style={{ transformOrigin: '80px 88px' }}
+          >
+            <ellipse cx="54" cy="88" rx="8.5" ry="10.5" fill="#141416" />
+            <circle cx="51" cy="84" r="2.8" fill="#FFFFFF" />
+            <ellipse cx="106" cy="88" rx="8.5" ry="10.5" fill="#141416" />
+            <circle cx="103" cy="84" r="2.8" fill="#FFFFFF" />
+          </motion.g>
 
-          <span className="splash-buddy splash-buddy-3">
-            <svg width="52" height="52" viewBox="0 0 64 64" fill="none">
-              <circle cx="32" cy="32" r="21" fill="#FFD447" />
-              <circle cx="32" cy="11" r="5" fill="#FFD447" />
-              <circle cx="32" cy="53" r="5" fill="#FFD447" />
-              <circle cx="11" cy="32" r="5" fill="#FFD447" />
-              <circle cx="53" cy="32" r="5" fill="#FFD447" />
-              <circle cx="17" cy="17" r="5" fill="#FFD447" />
-              <circle cx="47" cy="17" r="5" fill="#FFD447" />
-              <circle cx="17" cy="47" r="5" fill="#FFD447" />
-              <circle cx="47" cy="47" r="5" fill="#FFD447" />
-              <path d="M21 29L25 32L21 35" stroke="#141416" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M43 29L39 32L43 35" stroke="#141416" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round" />
-              <path d="M28 38C30 40 34 40 36 38" stroke="#141416" strokeWidth="2.4" strokeLinecap="round" />
-            </svg>
-          </span>
-        </div>
+          {/* Smile (#mouth) */}
+          <g id="mouth">
+            <path
+              d="M68 112C73 119 87 119 92 112"
+              stroke="#141416"
+              strokeWidth="6.5"
+              strokeLinecap="round"
+            />
+          </g>
+        </svg>
+      </motion.div>
 
-        {/* Title & tagline */}
-        <div style={{ textAlign: 'center' }}>
+      {/* Stage 6 (3.2s+): Welcome card & primary CTA slide up and fade in */}
+      <motion.div
+        initial={{ opacity: 0, y: 28 }}
+        animate={isSettled ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+        transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+        style={{
+          position: 'absolute',
+          zIndex: 2,
+          bottom: 'max(48px, 12dvh)',
+          left: 20,
+          right: 20,
+          maxWidth: 360,
+          margin: '0 auto',
+          background: 'rgba(255, 255, 255, 0.92)',
+          backdropFilter: 'blur(12px)',
+          borderRadius: 26,
+          padding: '22px 20px',
+          border: '1px solid rgba(20, 20, 22, 0.08)',
+          boxShadow: '0 18px 40px rgba(20, 20, 22, 0.08)',
+          textAlign: 'center',
+          display: 'flex',
+          flexDirection: 'column',
+          gap: 12,
+          pointerEvents: isSettled ? 'auto' : 'none',
+        }}
+      >
+        <div>
           <h1
             style={{
               margin: 0,
-              fontSize: 30,
+              fontSize: 24,
               fontWeight: 800,
-              letterSpacing: '-0.03em',
-              lineHeight: 1.1,
+              letterSpacing: '-0.025em',
+              color: '#141416',
             }}
           >
-            PadPay
+            {roomName ? `PadPay - ${roomName}` : 'PadPay'}
           </h1>
-          <p
-            style={{
-              margin: '6px 0 0',
-              fontSize: 13.5,
-              color: 'var(--text-secondary)',
-              fontWeight: 500,
-            }}
-          >
-            Your flat. Your friends. Zero drama.
+          <p style={{ margin: '4px 0 0', fontSize: 13.5, color: '#5E5C56', fontWeight: 500 }}>
+            Your flat. Your split. Zero drama.
           </p>
         </div>
 
-        {/* Animated bill-splitting card */}
-        <div className="splash-split-card" aria-hidden="true">
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              fontSize: 12,
-              fontWeight: 700,
-              color: 'var(--text-secondary)',
-            }}
-          >
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
-              <ReceiptText size={14} /> Flat Bills
-            </span>
-            <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--text-primary)' }}>
-              <Sparkles size={13} /> Equal Split
-            </span>
-          </div>
-
-          <div style={{ display: 'flex', gap: 7 }}>
-            <div className="splash-share-chip" style={{ background: '#FF6B35', color: '#FFFFFF' }}>
-              Rent • 1/3
-            </div>
-            <div className="splash-share-chip splash-share-chip-2" style={{ background: '#C4B5FD' }}>
-              Food • 1/3
-            </div>
-            <div className="splash-share-chip splash-share-chip-3" style={{ background: '#FFD447' }}>
-              Wi-Fi • 1/3
-            </div>
-          </div>
-        </div>
-
-        {/* Smooth loading progress */}
-        <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8, marginTop: 2 }}>
-          <div className="splash-progress-track">
-            <div className="splash-progress-bar" />
-          </div>
-          <span className="t-caption" style={{ fontWeight: 600 }}>
-            Opening your room...
-          </span>
-        </div>
-      </div>
-    </div>
+        <button
+          type="button"
+          className="btn-pill btn-primary"
+          onClick={onComplete}
+          style={{ width: '100%' }}
+        >
+          Continue <ArrowRight size={16} />
+        </button>
+      </motion.div>
+    </motion.div>
   );
 };
