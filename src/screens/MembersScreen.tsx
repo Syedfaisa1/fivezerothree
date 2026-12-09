@@ -81,7 +81,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
   };
 
   const origin = typeof window !== 'undefined' ? window.location.origin : '';
-  const installLink = origin ? `${origin}/?install=1` : '';
+  const installLink = origin ? `${origin}/download` : '';
   const qrLink = qrMember?.claimToken && origin
     ? `${origin}/?claim=${encodeURIComponent(qrMember.claimToken)}&rn=${encodeURIComponent(
         state.room.name

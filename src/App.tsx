@@ -45,6 +45,7 @@ import { AuthView } from './components/AuthPages';
 import { AuthRoomGate } from './components/AuthRoomGate';
 import { BottomTabBar } from './components/BottomTabBar';
 import { BeforeInstallPromptEvent, InstallGuideSheet } from './components/InstallGuideSheet';
+import { DownloadAppPage } from './components/DownloadAppPage';
 import { MfaGateScreen } from './components/MfaGateScreen';
 import { OnboardingCarousel } from './components/OnboardingCarousel';
 import { ProfileSidebar } from './components/ProfileSidebar';
@@ -142,6 +143,10 @@ export const App: React.FC = () => {
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
   const [installSheetOpen, setInstallSheetOpen] = useState(INITIAL_INSTALL_OPEN);
+  const [isDownloadRoute, setIsDownloadRoute] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.location.pathname.replace(/\/+$/, '') === '/download';
+  });
   const [deferredInstallPrompt, setDeferredInstallPrompt] =
     useState<BeforeInstallPromptEvent | null>(null);
   const [isOnline, setIsOnline] = useState(() =>
@@ -966,6 +971,21 @@ export const App: React.FC = () => {
   };
 
   const renderActiveScreen = () => {
+    if (isDownloadRoute) {
+      return (
+        <DownloadAppPage
+          deferredPrompt={deferredInstallPrompt}
+          onInstalled={() => setDeferredInstallPrompt(null)}
+          onContinueToApp={() => {
+            setIsDownloadRoute(false);
+            if (typeof window !== 'undefined') {
+              window.history.replaceState({}, '', '/');
+            }
+          }}
+        />
+      );
+    }
+
     if (authLoading) {
       return null;
     }
