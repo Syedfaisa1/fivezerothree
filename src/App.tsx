@@ -433,10 +433,6 @@ export const App: React.FC = () => {
   }, [dbRoomId, userId, refreshFromDb, triggerSnackbar]);
 
   useEffect(() => {
-    document.title = state.room.name ? `PadPay - ${state.room.name}` : 'PadPay: Split Rent & Bills';
-  }, [state.room.name]);
-
-  useEffect(() => {
     if (!isSupabaseConfigured) {
       try {
         localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
@@ -1159,6 +1155,13 @@ export const App: React.FC = () => {
 
   const showAppChrome =
     isAuthenticated && hasRoom && !recoveryMode && !mfaChallengeFactorId && !tourPreviewOpen;
+
+  useEffect(() => {
+    document.title =
+      showAppChrome && state.room.name
+        ? `PadPay - ${state.room.name}`
+        : 'PadPay: Split Rent & Bills';
+  }, [showAppChrome, state.room.name]);
   const isPrimaryTab =
     showAppChrome && (PRIMARY_TABS as readonly ScreenId[]).includes(screen);
 

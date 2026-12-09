@@ -1228,6 +1228,10 @@
     padding: 20px max(32px, calc((100% - 880px) / 2));
   }
 
+  .phone-shell:not(.phone-shell-showcase):not(:has(.desktop-sidebar)) .screen-scroll:has(.auth-split-shell) > * {
+    margin: auto 0;
+  }
+
   .auth-split-shell {
     display: grid;
     grid-template-columns: 1fr 1.1fr;
