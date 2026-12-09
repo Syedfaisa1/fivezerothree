@@ -1062,7 +1062,7 @@
   display: none;
 }
 
-@media (min-width: 900px) {
+@media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   .desktop-stage {
     padding: 0;
     height: 100dvh;
