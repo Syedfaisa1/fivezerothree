@@ -291,6 +291,17 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
           gap: 10,
         }}
       >
+        <div className="auth-desktop-brand">
+          <img
+            src="/icon.svg"
+            alt="PadPay"
+            width={28}
+            height={28}
+            style={{ borderRadius: 8, flexShrink: 0 }}
+          />
+          <span>PadPay</span>
+        </div>
+
         <div
           className="auth-hero-center"
           style={{
@@ -301,6 +312,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
           }}
         >
           <div
+            className="auth-mobile-only"
             style={{
               width: '100%',
               display: 'flex',
@@ -337,7 +349,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
 
           <MascotTrio size={36} />
 
-          <div>
+          <div className="auth-mobile-only">
             <h1 className="t-title" style={{ margin: 0, fontSize: 25 }}>
               {view === 'login' && 'Welcome back'}
               {view === 'signup' &&
@@ -359,12 +371,49 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
           </div>
         </div>
 
+        <div className="auth-desktop-editorial">
+          <div className="auth-desktop-eyebrow">Split rent &amp; bills effortlessly</div>
+          <h2 className="auth-desktop-headline">
+            Your flat. Your split. Zero drama.
+          </h2>
+          <p className="auth-desktop-sub">
+            Track shared expenses, daily meals, and settle up in seconds with your roommates.
+          </p>
+        </div>
+
         <div className="auth-hero-mascot" style={{ marginTop: 2, lineHeight: 0 }}>
           <PeekingEyesMascot width={116} />
         </div>
       </div>
 
       <div className="auth-form-col">
+      <div className="auth-desktop-header">
+        <img
+          src="/icon.svg"
+          alt=""
+          width={36}
+          height={36}
+          style={{ borderRadius: 10 }}
+        />
+        <h1 className="t-title" style={{ margin: 0, fontSize: 24 }}>
+          {view === 'login' && 'Welcome back'}
+          {view === 'signup' &&
+            (inviteContext
+              ? `Join ${inviteContext.roomName || 'your room'}`
+              : 'Create your account')}
+          {view === 'forgot' && 'Reset password'}
+          {view === 'update-password' && 'Set new password'}
+        </h1>
+        <p className="t-caption" style={{ margin: 0 }}>
+          {view === 'login' && 'Enter your details below to continue.'}
+          {view === 'signup' &&
+            (inviteContext
+              ? 'Review or rename your name, then set a password to join.'
+              : 'Join your roommates or create a new flat.')}
+          {view === 'forgot' && 'Enter your email for a password reset link.'}
+          {view === 'update-password' && 'Choose a strong password (min 6 characters).'}
+        </p>
+      </div>
       {/* Feedback Alerts */}
       {error && (
         <div role="alert" className="status-badge badge-owe" style={{ whiteSpace: 'normal', padding: '10px 14px', borderRadius: 14 }}>
@@ -379,7 +428,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
 
       {/* LOGIN VIEW */}
       {view === 'login' && (
-        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <section className="card auth-form-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <form onSubmit={handleLoginSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span className="t-caption" style={{ fontWeight: 700 }}>Email</span>
@@ -477,7 +526,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
 
       {/* SIGN UP VIEW */}
       {view === 'signup' && (
-        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <section className="card auth-form-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <form onSubmit={handleSignupSubmit} style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
             <label style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
               <span className="t-caption" style={{ fontWeight: 700 }}>Your Name</span>
@@ -589,7 +638,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
 
       {/* FORGOT PASSWORD VIEW */}
       {view === 'forgot' && (
-        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <section className="card auth-form-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <button
             type="button"
             onClick={() => switchView('login')}
@@ -637,7 +686,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
 
       {/* UPDATE / SET NEW PASSWORD VIEW */}
       {view === 'update-password' && (
-        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <section className="card auth-form-card" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
             <User size={16} />
             <span className="t-caption">
