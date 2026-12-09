@@ -21,7 +21,7 @@ export const GAMES_REGISTRY: GameMeta[] = [
     cardBg: '#C7B9FF',
     emoji: '🃏',
     supportedModes: ['vs_computer', 'online', 'pass_phone'],
-    ready: false,
+    ready: true,
   },
   {
     id: 'imposter',

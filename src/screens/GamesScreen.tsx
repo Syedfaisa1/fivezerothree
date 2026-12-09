@@ -16,7 +16,15 @@ import {
   Wifi,
 } from 'lucide-react';
 import { BottomSheet } from '../components/BottomSheet';
+import { MemoryMatchBoard } from '../components/games/MemoryMatchBoard';
 import { isSupabaseConfigured } from '../lib/supabase';
+import {
+  MemoryAction,
+  MemoryEngine,
+  MemoryState,
+  PublicMemoryView,
+} from '../games/memory/engine';
+import { MEMORY_THEMES, MemoryTheme } from '../games/memory/themes';
 import { GAMES_REGISTRY } from '../games/registry';
 import { OnlineRoomHandle, joinOnlineGameRoom } from '../games/realtimeRoom';
 import { filterProfanity, generateRoomCode } from '../games/roomCode';
@@ -62,13 +70,19 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
   // Settings for new matches
   const [difficulty, setDifficulty] = useState<GameDifficulty>('medium');
   const [bestOf, setBestOf] = useState<1 | 3 | 5>(3);
+  const [memoryPairs, setMemoryPairs] = useState<4 | 6 | 8 | 12>(6);
+  const [memoryTheme, setMemoryTheme] = useState<MemoryTheme>('emoji');
   const [passOverlayEnabled, setPassOverlayEnabled] = useState(false);
   const [passInterstitialFor, setPassInterstitialFor] = useState<string | null>(null);
 
   // Active match state
+  const [activeGameId, setActiveGameId] = useState<'tictactoe' | 'memory'>('tictactoe');
   const [activeMode, setActiveMode] = useState<GameMode>('vs_computer');
+  const [isMemorySolo, setIsMemorySolo] = useState(false);
   const [players, setPlayers] = useState<GamePlayer[]>([]);
   const [gameState, setGameState] = useState<TicTacToeState | null>(null);
+  const [memoryState, setMemoryState] = useState<MemoryState | null>(null);
+  const [memoryOnlineView, setMemoryOnlineView] = useState<PublicMemoryView | null>(null);
   const [botThinking, setBotThinking] = useState(false);
 
   // Online room state
@@ -79,9 +93,13 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
   const [chatInput, setChatInput] = useState('');
   const [seq, setSeq] = useState(0);
 
-  const roomHandleRef = useRef<OnlineRoomHandle<TicTacToeState, TicTacToeAction> | null>(null);
+  const roomHandleRef = useRef<OnlineRoomHandle<unknown, unknown> | null>(null);
   const gameStateRef = useRef(gameState);
   gameStateRef.current = gameState;
+  const memoryStateRef = useRef(memoryState);
+  memoryStateRef.current = memoryState;
+  const activeGameIdRef = useRef(activeGameId);
+  activeGameIdRef.current = activeGameId;
   const playersRef = useRef(players);
   playersRef.current = players;
   const seqRef = useRef(seq);
@@ -106,9 +124,9 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
     };
   }, []);
 
-  // Bot turn runner for Vs Computer mode
+  // Bot turn runner for Vs Computer mode (Tic Tac Toe)
   useEffect(() => {
-    if (view !== 'play' || activeMode !== 'vs_computer' || !gameState) return;
+    if (view !== 'play' || activeGameId !== 'tictactoe' || activeMode !== 'vs_computer' || !gameState) return;
     if (gameState.roundWinner !== null) return;
     const bot = players.find((p) => p.isBot);
     if (!bot || gameState.turn !== bot.id) return;
@@ -127,40 +145,116 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
       window.clearTimeout(t);
       setBotThinking(false);
     };
-  }, [view, activeMode, gameState, players, difficulty]);
+  }, [view, activeGameId, activeMode, gameState, players, difficulty]);
+
+  // Memory Match: auto-flip back mismatches after 950ms
+  useEffect(() => {
+    if (view !== 'play' || activeGameId !== 'memory' || !memoryState?.pendingMismatch) return;
+    if (activeMode === 'online' && !amHost) return;
+
+    const t = window.setTimeout(() => {
+      const next = MemoryEngine.apply(memoryState, memoryState.turn, {
+        type: 'resolveMismatch',
+      });
+      setMemoryState(next);
+      if (activeMode === 'online') {
+        const nextSeq = seqRef.current + 1;
+        setSeq(nextSeq);
+        const pub = MemoryEngine.viewFor(next, myId) as PublicMemoryView;
+        setMemoryOnlineView(pub);
+        roomHandleRef.current?.sendSync({
+          status: 'playing',
+          settings: { gameId: 'memory', pairs: next.pairs, theme: next.theme },
+          state: pub,
+          seq: nextSeq,
+        });
+      }
+    }, 950);
+
+    return () => window.clearTimeout(t);
+  }, [view, activeGameId, activeMode, amHost, memoryState]);
+
+  // Memory Match: Bot turn runner (Vs Computer)
+  useEffect(() => {
+    if (view !== 'play' || activeGameId !== 'memory' || activeMode !== 'vs_computer' || !memoryState) {
+      return;
+    }
+    if (memoryState.pendingMismatch || MemoryEngine.isOver(memoryState).over) return;
+    const bot = players.find((p) => p.isBot);
+    if (!bot || memoryState.turn !== bot.id) return;
+
+    setBotThinking(true);
+    const delayMs = 800 + Math.floor(Math.random() * 450);
+    const t = window.setTimeout(() => {
+      const action = MemoryEngine.botAction?.(memoryState, bot.id, difficulty);
+      if (action) {
+        setMemoryState((prev) => (prev ? MemoryEngine.apply(prev, bot.id, action) : prev));
+      }
+      setBotThinking(false);
+    }, delayMs);
+
+    return () => {
+      window.clearTimeout(t);
+      setBotThinking(false);
+    };
+  }, [view, activeGameId, activeMode, memoryState, players, difficulty]);
 
   const appendChat = (msg: RoomChatMessage) => {
     setChatMessages((prev) => [...prev.slice(-49), msg]);
   };
 
-  const startLocalGame = (mode: 'vs_computer' | 'pass_phone') => {
+  const startLocalGame = (mode: 'vs_computer' | 'pass_phone' | 'solo') => {
     leaveOnlineRoom();
-    const secondMember = state.members.find((m) => m.id !== myId);
-    const matchPlayers: GamePlayer[] =
-      mode === 'vs_computer'
-        ? [
-            { id: myId, name: myName, color: myColor, isHost: true, ready: true },
-            {
-              id: 'bot-chai',
-              name: 'Chai Bot',
-              color: '#C7B9FF',
-              isBot: true,
-              ready: true,
-            },
-          ]
-        : [
-            { id: myId, name: myName, color: myColor, isHost: true, ready: true },
-            {
-              id: secondMember?.id || 'local-p2',
-              name: secondMember?.name || 'Player 2',
-              color: secondMember?.color || '#FFD447',
-              ready: true,
-            },
-          ];
+    const targetGame = selectedGame?.id === 'memory' ? 'memory' : 'tictactoe';
+    setActiveGameId(targetGame);
+    setIsMemorySolo(mode === 'solo');
 
-    setActiveMode(mode);
+    let matchPlayers: GamePlayer[];
+    if (mode === 'solo') {
+      matchPlayers = [{ id: myId, name: myName, color: myColor, isHost: true, ready: true }];
+    } else if (mode === 'vs_computer') {
+      matchPlayers = [
+        { id: myId, name: myName, color: myColor, isHost: true, ready: true },
+        { id: 'bot-chai', name: 'Chai Bot', color: '#C7B9FF', isBot: true, ready: true },
+      ];
+    } else if (targetGame === 'memory' && state.members.length >= 2) {
+      matchPlayers = state.members.slice(0, 6).map((m, idx) => ({
+        id: m.id,
+        name: m.name,
+        color: m.color || '#FF6B35',
+        isHost: idx === 0,
+        ready: true,
+      }));
+    } else {
+      const secondMember = state.members.find((m) => m.id !== myId);
+      matchPlayers = [
+        { id: myId, name: myName, color: myColor, isHost: true, ready: true },
+        {
+          id: secondMember?.id || 'local-p2',
+          name: secondMember?.name || 'Player 2',
+          color: secondMember?.color || '#FFD447',
+          ready: true,
+        },
+      ];
+    }
+
+    setActiveMode(mode === 'solo' ? 'pass_phone' : mode);
     setPlayers(matchPlayers);
-    setGameState(TicTacToeEngine.init(matchPlayers, { bestOf }));
+    if (targetGame === 'memory') {
+      setGameState(null);
+      setMemoryOnlineView(null);
+      setMemoryState(
+        MemoryEngine.init(matchPlayers, {
+          pairs: memoryPairs,
+          theme: memoryTheme,
+          members: state.members,
+        })
+      );
+    } else {
+      setMemoryState(null);
+      setMemoryOnlineView(null);
+      setGameState(TicTacToeEngine.init(matchPlayers, { bestOf }));
+    }
     setPassInterstitialFor(null);
     setModePickerOpen(false);
     setView('play');
@@ -173,6 +267,9 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
     }
     leaveOnlineRoom();
     const cleanCode = code.trim().toUpperCase();
+    const targetGame = selectedGame?.id === 'memory' ? 'memory' : 'tictactoe';
+    setActiveGameId(targetGame);
+    setIsMemorySolo(false);
     setRoomCode(cleanCode);
     setActiveMode('online');
     setChatMessages([
@@ -196,34 +293,63 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
       connected: true,
     };
 
-    const handle = joinOnlineGameRoom<TicTacToeState, TicTacToeAction>(cleanCode, me, {
+    const handle = joinOnlineGameRoom<unknown, unknown>(cleanCode, me, {
       onPlayersChange(list) {
         setPlayers(list);
       },
       onSync(payload) {
         if (payload.seq < seqRef.current) return;
         setSeq(payload.seq);
+        const remoteGameId = payload.settings?.gameId === 'memory' ? 'memory' : 'tictactoe';
+        setActiveGameId(remoteGameId);
         if (payload.settings?.bestOf === 1 || payload.settings?.bestOf === 3 || payload.settings?.bestOf === 5) {
           setBestOf(payload.settings.bestOf);
         }
         if (payload.state) {
-          setGameState(payload.state);
+          if (remoteGameId === 'memory') {
+            setMemoryOnlineView(payload.state as PublicMemoryView);
+          } else {
+            setGameState(payload.state as TicTacToeState);
+          }
         }
         setView(payload.status === 'playing' ? 'play' : 'lobby');
       },
       onAction(payload) {
-        const curState = gameStateRef.current;
         const curPlayers = playersRef.current;
         const iAmHost = curPlayers.find((p) => p.id === myId)?.isHost;
-        if (!iAmHost || !curState) return;
-        if (!TicTacToeEngine.validate(curState, payload.playerId, payload.action)) return;
-        const next = TicTacToeEngine.apply(curState, payload.playerId, payload.action);
+        if (!iAmHost) return;
+
+        if (activeGameIdRef.current === 'memory') {
+          const curMem = memoryStateRef.current;
+          if (!curMem) return;
+          const memAction = payload.action as MemoryAction;
+          if (!MemoryEngine.validate(curMem, payload.playerId, memAction)) return;
+          const next = MemoryEngine.apply(curMem, payload.playerId, memAction);
+          const nextSeq = seqRef.current + 1;
+          setSeq(nextSeq);
+          setMemoryState(next);
+          const pub = MemoryEngine.viewFor(next, myId) as PublicMemoryView;
+          setMemoryOnlineView(pub);
+          roomHandleRef.current?.sendSync({
+            status: 'playing',
+            settings: { gameId: 'memory', pairs: next.pairs, theme: next.theme },
+            state: pub,
+            seq: nextSeq,
+          });
+          return;
+        }
+
+        const curState = gameStateRef.current;
+        if (!curState) return;
+        const tttAction = payload.action as TicTacToeAction;
+        if (!TicTacToeEngine.validate(curState, payload.playerId, tttAction)) return;
+        const next = TicTacToeEngine.apply(curState, payload.playerId, tttAction);
         const nextSeq = seqRef.current + 1;
         setSeq(nextSeq);
         setGameState(next);
         roomHandleRef.current?.sendSync({
           status: 'playing',
-          settings: { bestOf: bestOfRef.current },
+          settings: { gameId: 'tictactoe', bestOf: bestOfRef.current },
           state: next,
           seq: nextSeq,
         });
@@ -238,6 +364,8 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
       },
       onRematch() {
         setGameState(null);
+        setMemoryState(null);
+        setMemoryOnlineView(null);
         setView('lobby');
       },
     });
@@ -247,7 +375,7 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
 
   const handleOpenGame = (game: GameMeta) => {
     if (!game.ready) {
-      onNotify(`${game.name} is next in our Games roadmap — Tic Tac Toe is ready to play!`);
+      onNotify(`${game.name} is next in our Games roadmap — Tic Tac Toe & Memory Match are ready!`);
       return;
     }
     setSelectedGame(game);
@@ -259,6 +387,28 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
       onNotify('Wait for 1 more friend to join, or play Vs Computer.');
       return;
     }
+    if (activeGameId === 'memory') {
+      const group = players.slice(0, 6);
+      const initial = MemoryEngine.init(group, {
+        pairs: memoryPairs,
+        theme: memoryTheme,
+        members: state.members,
+      });
+      const pub = MemoryEngine.viewFor(initial, myId) as PublicMemoryView;
+      const nextSeq = seq + 1;
+      setSeq(nextSeq);
+      setMemoryState(initial);
+      setMemoryOnlineView(pub);
+      setView('play');
+      roomHandleRef.current?.sendSync({
+        status: 'playing',
+        settings: { gameId: 'memory', pairs: memoryPairs, theme: memoryTheme },
+        state: pub,
+        seq: nextSeq,
+      });
+      return;
+    }
+
     const pair = players.slice(0, 2);
     const initial = TicTacToeEngine.init(pair, { bestOf });
     const nextSeq = seq + 1;
@@ -267,10 +417,50 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
     setView('play');
     roomHandleRef.current?.sendSync({
       status: 'playing',
-      settings: { bestOf },
+      settings: { gameId: 'tictactoe', bestOf },
       state: initial,
       seq: nextSeq,
     });
+  };
+
+  const handleMemoryFlip = (index: number) => {
+    const viewData =
+      activeMode === 'online'
+        ? memoryOnlineView
+        : memoryState
+        ? (MemoryEngine.viewFor(memoryState, myId) as PublicMemoryView)
+        : null;
+    if (!viewData || botThinking || viewData.pendingMismatch) return;
+
+    const actorId = activeMode === 'pass_phone' ? viewData.turn : myId;
+    if (viewData.turn !== actorId) return;
+
+    const action: MemoryAction = { type: 'flip', index };
+    if (activeMode === 'online') {
+      if (amHost && memoryState) {
+        if (!MemoryEngine.validate(memoryState, myId, action)) return;
+        const next = MemoryEngine.apply(memoryState, myId, action);
+        const nextSeq = seq + 1;
+        setSeq(nextSeq);
+        setMemoryState(next);
+        const pub = MemoryEngine.viewFor(next, myId) as PublicMemoryView;
+        setMemoryOnlineView(pub);
+        roomHandleRef.current?.sendSync({
+          status: 'playing',
+          settings: { gameId: 'memory', pairs: next.pairs, theme: next.theme },
+          state: pub,
+          seq: nextSeq,
+        });
+      } else {
+        const nextSeq = seq + 1;
+        setSeq(nextSeq);
+        roomHandleRef.current?.sendAction(myId, action, nextSeq);
+      }
+      return;
+    }
+
+    if (!memoryState || !MemoryEngine.validate(memoryState, actorId, action)) return;
+    setMemoryState(MemoryEngine.apply(memoryState, actorId, action));
   };
 
   const handleCellTap = (cell: number) => {
@@ -337,6 +527,39 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
   };
 
   const handleRematch = () => {
+    if (activeGameId === 'memory') {
+      if (activeMode === 'online') {
+        if (amHost) {
+          const group = players.slice(0, 6);
+          const fresh = MemoryEngine.init(group, {
+            pairs: memoryPairs,
+            theme: memoryTheme,
+            members: state.members,
+          });
+          const pub = MemoryEngine.viewFor(fresh, myId) as PublicMemoryView;
+          const nextSeq = seq + 1;
+          setSeq(nextSeq);
+          setMemoryState(fresh);
+          setMemoryOnlineView(pub);
+          roomHandleRef.current?.sendSync({
+            status: 'playing',
+            settings: { gameId: 'memory', pairs: memoryPairs, theme: memoryTheme },
+            state: pub,
+            seq: nextSeq,
+          });
+        }
+        return;
+      }
+      setMemoryState(
+        MemoryEngine.init(players, {
+          pairs: memoryPairs,
+          theme: memoryTheme,
+          members: state.members,
+        })
+      );
+      return;
+    }
+
     if (activeMode === 'online') {
       if (amHost) {
         const pair = players.slice(0, 2);
@@ -346,7 +569,7 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
         setGameState(fresh);
         roomHandleRef.current?.sendSync({
           status: 'playing',
-          settings: { bestOf },
+          settings: { gameId: 'tictactoe', bestOf },
           state: fresh,
           seq: nextSeq,
         });
@@ -579,25 +802,87 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
                 </div>
               </div>
 
-              <div>
-                <div className="t-caption" style={{ fontWeight: 700, marginBottom: 6 }}>
-                  Series Length
+              {selectedGame?.id === 'memory' ? (
+                <>
+                  <div>
+                    <div className="t-caption" style={{ fontWeight: 700, marginBottom: 6 }}>
+                      Grid Size
+                    </div>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      {([4, 6, 8, 12] as const).map((p) => (
+                        <button
+                          key={p}
+                          type="button"
+                          className={`btn-sm-pill ${
+                            memoryPairs === p ? 'btn-primary' : 'btn-secondary'
+                          }`}
+                          style={{ flex: 1 }}
+                          onClick={() => setMemoryPairs(p)}
+                        >
+                          {p} pairs
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div>
+                    <div className="t-caption" style={{ fontWeight: 700, marginBottom: 6 }}>
+                      Card Theme
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 6 }}>
+                      {MEMORY_THEMES.map((t) => (
+                        <button
+                          key={t.id}
+                          type="button"
+                          className={`btn-sm-pill ${
+                            memoryTheme === t.id ? 'btn-primary' : 'btn-secondary'
+                          }`}
+                          onClick={() => setMemoryTheme(t.id)}
+                        >
+                          {t.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div>
+                  <div className="t-caption" style={{ fontWeight: 700, marginBottom: 6 }}>
+                    Series Length
+                  </div>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    {([1, 3, 5] as const).map((n) => (
+                      <button
+                        key={n}
+                        type="button"
+                        className={`btn-sm-pill ${bestOf === n ? 'btn-primary' : 'btn-secondary'}`}
+                        style={{ flex: 1 }}
+                        onClick={() => setBestOf(n)}
+                      >
+                        Best of {n}
+                      </button>
+                    ))}
+                  </div>
                 </div>
-                <div style={{ display: 'flex', gap: 6 }}>
-                  {([1, 3, 5] as const).map((n) => (
-                    <button
-                      key={n}
-                      type="button"
-                      className={`btn-sm-pill ${bestOf === n ? 'btn-primary' : 'btn-secondary'}`}
-                      style={{ flex: 1 }}
-                      onClick={() => setBestOf(n)}
-                    >
-                      Best of {n}
-                    </button>
-                  ))}
-                </div>
-              </div>
+              )}
             </div>
+
+            {selectedGame?.id === 'memory' && (
+              <button
+                type="button"
+                className="btn-pill"
+                style={{
+                  width: '100%',
+                  justifyContent: 'flex-start',
+                  padding: '0 18px',
+                  background: '#A7F3B5',
+                  color: '#141416',
+                }}
+                onClick={() => startLocalGame('solo')}
+              >
+                <Sparkles size={19} /> Play Solo (Timed)
+              </button>
+            )}
 
             <button
               type="button"
@@ -702,7 +987,7 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
         <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
           <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
             <div className="t-section" style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <Users size={16} /> Players ({players.length}/2)
+              <Users size={16} /> Players ({players.length}/{activeGameId === 'memory' ? 6 : 2})
             </div>
             <button
               type="button"
@@ -767,7 +1052,10 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
               onClick={handleStartOnlineMatch}
               style={{ width: '100%', marginTop: 4 }}
             >
-              <Sparkles size={17} /> Start Match (Best of {bestOf})
+              <Sparkles size={17} />{' '}
+              {activeGameId === 'memory'
+                ? `Start Memory (${memoryPairs} pairs)`
+                : `Start Match (Best of ${bestOf})`}
             </button>
           )}
         </section>
@@ -780,6 +1068,47 @@ export const GamesScreen: React.FC<GamesScreenProps> = ({
           onSend={() => handleSendChat(chatInput)}
           onEmoji={(e) => handleSendChat(e)}
         />
+      </div>
+    );
+  }
+
+  // ==================== PLAY VIEW (MEMORY MATCH) ====================
+  if (activeGameId === 'memory') {
+    const viewData =
+      activeMode === 'online'
+        ? memoryOnlineView
+        : memoryState
+        ? (MemoryEngine.viewFor(memoryState, myId) as PublicMemoryView)
+        : null;
+    if (!viewData) return null;
+
+    return (
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <MemoryMatchBoard
+          view={viewData}
+          players={players}
+          isSolo={isMemorySolo}
+          isOnline={activeMode === 'online'}
+          amHost={amHost}
+          botThinking={botThinking}
+          roomCode={roomCode}
+          onFlip={handleMemoryFlip}
+          onRematch={handleRematch}
+          onBackToHub={() => {
+            leaveOnlineRoom();
+            setView('hub');
+          }}
+          onToggleChat={() => setChatOpen((v) => !v)}
+        />
+        {activeMode === 'online' && chatOpen && (
+          <RoomChatBox
+            messages={chatMessages}
+            input={chatInput}
+            onInputChange={setChatInput}
+            onSend={() => handleSendChat(chatInput)}
+            onEmoji={(e) => handleSendChat(e)}
+          />
+        )}
       </div>
     );
   }
