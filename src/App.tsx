@@ -174,6 +174,8 @@ export const App: React.FC = () => {
 
   // Auth, MFA & Room state
   const [authLoading, setAuthLoading] = useState(isSupabaseConfigured);
+  const [roomResolving, setRoomResolving] = useState(false);
+  const resolvedUserIdRef = useRef<string | null>(null);
   const [localUser, setLocalUser] = useState<LocalAccount | null>(() =>
     isSupabaseConfigured ? null : getLocalSession()
   );
@@ -350,6 +352,7 @@ export const App: React.FC = () => {
         setUserEmail(sessionUser.email);
         setUserName((sessionUser.user_metadata?.full_name as string) || sessionUser.email);
         await resolveSessionAndRoom(sessionUser.id);
+        resolvedUserIdRef.current = sessionUser.id;
       }
       if (mounted) setAuthLoading(false);
     };
@@ -361,14 +364,32 @@ export const App: React.FC = () => {
         setAuthView('update-password');
       }
       const u = session?.user;
-      setUserId(u?.id || null);
-      setUserEmail(u?.email);
-      setUserName((u?.user_metadata?.full_name as string) || u?.email);
       if (u && evt !== 'PASSWORD_RECOVERY') {
-        await resolveSessionAndRoom(u.id);
-      } else if (!u) {
-        setDbRoomId(null);
-        setMfaChallengeFactorId(null);
+        const needsBlockingResolve = resolvedUserIdRef.current !== u.id;
+        if (needsBlockingResolve) {
+          setRoomResolving(true);
+        }
+        setUserId(u.id);
+        setUserEmail(u.email);
+        setUserName((u.user_metadata?.full_name as string) || u.email);
+        try {
+          await resolveSessionAndRoom(u.id);
+          resolvedUserIdRef.current = u.id;
+        } finally {
+          if (mounted && needsBlockingResolve) {
+            setRoomResolving(false);
+          }
+        }
+      } else {
+        setUserId(u?.id || null);
+        setUserEmail(u?.email);
+        setUserName((u?.user_metadata?.full_name as string) || u?.email);
+        if (!u) {
+          resolvedUserIdRef.current = null;
+          setDbRoomId(null);
+          setMfaChallengeFactorId(null);
+          setRoomResolving(false);
+        }
       }
     });
 
@@ -578,9 +599,11 @@ export const App: React.FC = () => {
   const handleLogout = async () => {
     if (isSupabaseConfigured) {
       await signOutUser();
+      resolvedUserIdRef.current = null;
       setUserId(null);
       setDbRoomId(null);
       setMfaChallengeFactorId(null);
+      setRoomResolving(false);
     } else {
       localSignOut();
       setLocalUser(null);
@@ -984,6 +1007,33 @@ export const App: React.FC = () => {
 
     if (authLoading) {
       return null;
+    }
+
+    if (roomResolving) {
+      return (
+        <div
+          style={{
+            flex: 1,
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 12,
+            padding: 24,
+            textAlign: 'center',
+          }}
+        >
+          <img
+            src="/icon.svg"
+            alt="PadPay"
+            width={56}
+            height={56}
+            style={{ borderRadius: 16 }}
+          />
+          <div style={{ fontWeight: 800, fontSize: 17 }}>Opening your room...</div>
+          <div className="t-caption">Checking your flat &amp; roommates</div>
+        </div>
+      );
     }
 
     if (tourPreviewOpen) {
