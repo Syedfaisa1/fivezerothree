@@ -50,9 +50,11 @@ export function SwipeTabPager<T extends string>({
   const viewportRef = useRef<HTMLDivElement | null>(null);
   const [dragOffsetPx, setDragOffsetPx] = useState(0);
   const [isDragging, setIsDragging] = useState(false);
+  const [animateSlide, setAnimateSlide] = useState(false);
 
   const didDragRef = useRef(false);
   const dragCleanupTimerRef = useRef<number | null>(null);
+  const slideTimerRef = useRef<number | null>(null);
   const lastWheelAtRef = useRef(0);
   const activeIndexRef = useRef(activeIndex);
   activeIndexRef.current = activeIndex;
@@ -134,6 +136,10 @@ export function SwipeTabPager<T extends string>({
         }
       }
 
+      setAnimateSlide(true);
+      if (slideTimerRef.current) window.clearTimeout(slideTimerRef.current);
+      slideTimerRef.current = window.setTimeout(() => setAnimateSlide(false), 300);
+
       setIsDragging(false);
       setDragOffsetPx(0);
 
@@ -155,6 +161,9 @@ export function SwipeTabPager<T extends string>({
       window.removeEventListener('pointercancel', finishGesture);
       if (dragCleanupTimerRef.current) {
         window.clearTimeout(dragCleanupTimerRef.current);
+      }
+      if (slideTimerRef.current) {
+        window.clearTimeout(slideTimerRef.current);
       }
     };
   }, []);
@@ -188,8 +197,14 @@ export function SwipeTabPager<T extends string>({
       lastWheelAtRef.current = now;
 
       if (e.deltaX > 0 && activeIndex < tabs.length - 1) {
+        setAnimateSlide(true);
+        if (slideTimerRef.current) window.clearTimeout(slideTimerRef.current);
+        slideTimerRef.current = window.setTimeout(() => setAnimateSlide(false), 300);
         onSelectTab(tabs[activeIndex + 1]);
       } else if (e.deltaX < 0 && activeIndex > 0) {
+        setAnimateSlide(true);
+        if (slideTimerRef.current) window.clearTimeout(slideTimerRef.current);
+        slideTimerRef.current = window.setTimeout(() => setAnimateSlide(false), 300);
         onSelectTab(tabs[activeIndex - 1]);
       }
     }
@@ -228,7 +243,10 @@ export function SwipeTabPager<T extends string>({
           width: '100%',
           height: '100%',
           transform: `translate3d(calc(-${activeIndex * 100}% + ${dragOffsetPx}px), 0, 0)`,
-          transition: isDragging ? 'none' : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)',
+          transition:
+            isDragging || !animateSlide
+              ? 'none'
+              : 'transform 280ms cubic-bezier(0.22, 1, 0.36, 1)',
           willChange: 'transform',
         }}
       >
