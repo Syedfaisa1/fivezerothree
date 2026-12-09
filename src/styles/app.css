@@ -236,7 +236,7 @@
 
 /* Vibrant Bento Color-Block Cards */
 .bento-orange {
-  background: #FF6B35;
+  background: linear-gradient(135deg, #FFC9A9 0%, #FFA97A 100%);
   color: #141416;
   border: none;
   border-radius: var(--radius-card);

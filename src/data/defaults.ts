@@ -12,7 +12,7 @@ export const MEMBER_PALETTE = [
 ];
 
 export const DEFAULT_CATEGORIES: CategoryMeta[] = [
-  { id: 'rent', label: 'Rent', color: '#141416', bgLight: '#FF7A45', defaultSplit: 'equal', enabled: true },
+  { id: 'rent', label: 'Rent', color: '#141416', bgLight: '#FFB68E', defaultSplit: 'equal', enabled: true },
   { id: 'wifi', label: 'Wi-Fi', color: '#141416', bgLight: '#C7B9FF', defaultSplit: 'equal', enabled: true },
   { id: 'maintenance', label: 'Maintenance', color: '#141416', bgLight: '#FFE066', defaultSplit: 'equal', enabled: true },
   { id: 'electricity', label: 'Electricity', color: '#141416', bgLight: '#BAE6FD', defaultSplit: 'selected', enabled: true },

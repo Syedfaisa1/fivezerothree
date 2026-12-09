@@ -5,6 +5,7 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  Gamepad2,
   Mail,
   Plus,
   Users,
@@ -55,6 +56,16 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
 }) => {
   const [pendingGmail, setPendingGmail] = useState<string | null>(() => getGmailReminderPending());
   const [rateStatus, setRateStatus] = useState(() => getEmailRateStatus());
+  const [heroSlide, setHeroSlide] = useState<0 | 1>(0);
+  const [heroPaused, setHeroPaused] = useState(false);
+
+  useEffect(() => {
+    if (heroPaused) return;
+    const id = window.setInterval(() => {
+      setHeroSlide((prev) => (prev === 0 ? 1 : 0));
+    }, 4500);
+    return () => window.clearInterval(id);
+  }, [heroPaused]);
 
   useEffect(() => {
     if (!pendingGmail) return;
@@ -184,113 +195,259 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       )}
 
-      {/* Hero Bento Month Card */}
-      <section className="bento-orange" aria-label="Monthly total" style={{ borderRadius: 26 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
-            <button
-              type="button"
-              onClick={() => onShiftMonth(-1)}
-              aria-label="Previous month"
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 999,
-                background: 'rgba(20,20,22,0.14)',
-                color: '#141416',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ChevronLeft size={16} />
-            </button>
-            <span style={{ fontSize: 13, fontWeight: 800, padding: '0 4px', color: '#141416' }}>
-              {formatMonthLabel(state.month)} • {monthClosed ? 'Closed' : 'Open'}
-            </span>
-            <button
-              type="button"
-              onClick={() => onShiftMonth(1)}
-              aria-label="Next month"
-              style={{
-                width: 30,
-                height: 30,
-                borderRadius: 999,
-                background: 'rgba(20,20,22,0.14)',
-                color: '#141416',
-                display: 'inline-flex',
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <ChevronRight size={16} />
-            </button>
-          </div>
-          <span
-            style={{
-              fontSize: 12,
-              fontWeight: 800,
-              padding: '4px 10px',
-              borderRadius: 999,
-              background: '#141416',
-              color: '#FFFFFF',
-            }}
-          >
-            {monthExpenses.length} {monthExpenses.length === 1 ? 'expense' : 'expenses'}
-          </span>
-        </div>
-
-        <div className="t-amount-xl" style={{ marginTop: 12, color: '#141416' }}>
-          <AnimatedNumber
-            valuePaise={metrics.totalSpendPaise}
-            currency={currency}
-            instant={instantNumbers}
-          />
-        </div>
-
+      {/* Auto-Sliding Hero Bento Carousel: Monthly Total + Fun Games */}
+      <div
+        onMouseEnter={() => setHeroPaused(true)}
+        onMouseLeave={() => setHeroPaused(false)}
+        onTouchStart={() => setHeroPaused(true)}
+        onTouchEnd={() => setHeroPaused(false)}
+        style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+      >
         <div
           style={{
-            marginTop: 12,
-            display: 'flex',
-            alignItems: 'center',
-            justifyContent: 'space-between',
-            fontSize: 13,
-            fontWeight: 600,
-            color: '#141416',
+            overflow: 'hidden',
+            borderRadius: 26,
+            boxShadow: 'var(--shadow-md)',
           }}
         >
-          <span
+          <div
             style={{
-              padding: '5px 11px',
-              borderRadius: 999,
-              background: 'rgba(255,255,255,0.6)',
+              display: 'flex',
+              transform: `translateX(-${heroSlide * 100}%)`,
+              transition: 'transform 420ms cubic-bezier(0.22, 1, 0.36, 1)',
             }}
           >
-            Per head:{' '}
-            <strong className="tabular">{formatMoney(metrics.perHeadPaise, currency)}</strong>
-          </span>
-          <button
-            type="button"
-            onClick={() => onNavigate('members')}
-            style={{
-              padding: '4px 6px 4px 12px',
-              borderRadius: 999,
-              background: '#141416',
-              color: '#FFFFFF',
-              fontSize: 12.5,
-              fontWeight: 700,
-              display: 'inline-flex',
-              alignItems: 'center',
-              gap: 6,
-            }}
-          >
-            <Users size={13} /> {state.members.length} roommates
-            <span className="circle-arrow-btn" style={{ width: 26, height: 26 }}>
-              <ArrowUpRight size={14} />
-            </span>
-          </button>
+            {/* Slide 1: Monthly Total */}
+            <section
+              className="bento-orange"
+              aria-label="Monthly total"
+              style={{
+                flex: '0 0 100%',
+                width: '100%',
+                borderRadius: 26,
+                boxShadow: 'none',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <div style={{ display: 'inline-flex', alignItems: 'center', gap: 4 }}>
+                  <button
+                    type="button"
+                    onClick={() => onShiftMonth(-1)}
+                    aria-label="Previous month"
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: 999,
+                      background: 'rgba(20,20,22,0.12)',
+                      color: '#141416',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <ChevronLeft size={16} />
+                  </button>
+                  <span style={{ fontSize: 13, fontWeight: 800, padding: '0 4px', color: '#141416' }}>
+                    {formatMonthLabel(state.month)} • {monthClosed ? 'Closed' : 'Open'}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => onShiftMonth(1)}
+                    aria-label="Next month"
+                    style={{
+                      width: 30,
+                      height: 30,
+                      borderRadius: 999,
+                      background: 'rgba(20,20,22,0.12)',
+                      color: '#141416',
+                      display: 'inline-flex',
+                      alignItems: 'center',
+                      justifyContent: 'center',
+                    }}
+                  >
+                    <ChevronRight size={16} />
+                  </button>
+                </div>
+                <span
+                  style={{
+                    fontSize: 12,
+                    fontWeight: 800,
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    background: '#141416',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  {monthExpenses.length} {monthExpenses.length === 1 ? 'expense' : 'expenses'}
+                </span>
+              </div>
+
+              <div className="t-amount-xl" style={{ marginTop: 12, color: '#141416' }}>
+                <AnimatedNumber
+                  valuePaise={metrics.totalSpendPaise}
+                  currency={currency}
+                  instant={instantNumbers}
+                />
+              </div>
+
+              <div
+                style={{
+                  marginTop: 12,
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  fontSize: 13,
+                  fontWeight: 600,
+                  color: '#141416',
+                }}
+              >
+                <span
+                  style={{
+                    padding: '5px 11px',
+                    borderRadius: 999,
+                    background: 'rgba(255,255,255,0.65)',
+                  }}
+                >
+                  Per head:{' '}
+                  <strong className="tabular">{formatMoney(metrics.perHeadPaise, currency)}</strong>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('members')}
+                  style={{
+                    padding: '4px 6px 4px 12px',
+                    borderRadius: 999,
+                    background: '#141416',
+                    color: '#FFFFFF',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  <Users size={13} /> {state.members.length} roommates
+                  <span className="circle-arrow-btn" style={{ width: 26, height: 26 }}>
+                    <ArrowUpRight size={14} />
+                  </span>
+                </button>
+              </div>
+            </section>
+
+            {/* Slide 2: Fun Games Promo */}
+            <section
+              aria-label="Fun Games"
+              style={{
+                flex: '0 0 100%',
+                width: '100%',
+                borderRadius: 26,
+                padding: '18px 16px',
+                background: 'linear-gradient(135deg, #CCFBF1 0%, #BAE6FD 55%, #C7B9FF 100%)',
+                color: '#141416',
+                display: 'flex',
+                flexDirection: 'column',
+                justifyContent: 'space-between',
+                gap: 10,
+              }}
+            >
+              <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+                <span
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    background: 'rgba(255,255,255,0.75)',
+                    color: '#141416',
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 5,
+                  }}
+                >
+                  <Gamepad2 size={13} /> MORE THAN JUST SPLITS
+                </span>
+                <span
+                  style={{
+                    fontSize: 11.5,
+                    fontWeight: 800,
+                    padding: '4px 10px',
+                    borderRadius: 999,
+                    background: '#141416',
+                    color: '#FFFFFF',
+                  }}
+                >
+                  Fun Games
+                </span>
+              </div>
+
+              <div>
+                <div style={{ fontSize: 21, fontWeight: 800, lineHeight: 1.15, letterSpacing: '-0.02em' }}>
+                  Play games with your flatmates
+                </div>
+                <div style={{ fontSize: 12.5, fontWeight: 600, opacity: 0.82, marginTop: 4 }}>
+                  Not just splitting bills - enjoy Tic Tac Toe, Memory Match &amp; more for pure fun!
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+                <span
+                  style={{
+                    padding: '5px 11px',
+                    borderRadius: 999,
+                    background: 'rgba(255,255,255,0.68)',
+                    fontSize: 12,
+                    fontWeight: 700,
+                  }}
+                >
+                  No money • No bets
+                </span>
+                <button
+                  type="button"
+                  onClick={() => onNavigate('games')}
+                  style={{
+                    padding: '4px 6px 4px 12px',
+                    borderRadius: 999,
+                    background: '#141416',
+                    color: '#FFFFFF',
+                    fontSize: 12.5,
+                    fontWeight: 700,
+                    display: 'inline-flex',
+                    alignItems: 'center',
+                    gap: 6,
+                  }}
+                >
+                  Play Games
+                  <span className="circle-arrow-btn" style={{ width: 26, height: 26 }}>
+                    <ArrowUpRight size={14} />
+                  </span>
+                </button>
+              </div>
+            </section>
+          </div>
         </div>
-      </section>
+
+        {/* Slide Indicator Dots */}
+        <div style={{ display: 'flex', justifyContent: 'center', gap: 6 }}>
+          {([0, 1] as const).map((idx) => (
+            <button
+              key={idx}
+              type="button"
+              onClick={() => setHeroSlide(idx)}
+              aria-label={idx === 0 ? 'Show monthly total slide' : 'Show fun games slide'}
+              style={{
+                width: heroSlide === idx ? 20 : 7,
+                height: 6,
+                borderRadius: 999,
+                background: heroSlide === idx ? 'var(--text-primary)' : 'var(--border-strong)',
+                transition: 'width 200ms ease, background 200ms ease',
+              }}
+            />
+          ))}
+        </div>
+      </div>
 
       {/* 2-Column Bento Grid: Balance + Today's Menu */}
       <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
@@ -446,7 +603,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
                     height: 98,
                     padding: 12,
                     borderRadius: 20,
-                    background: cat.bgLight,
+                    background: cat.bgLight === '#FF7A45' ? '#FFB68E' : cat.bgLight,
                     color: '#141416',
                     display: 'flex',
                     flexDirection: 'column',
