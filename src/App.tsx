@@ -44,6 +44,7 @@ import { AddExpenseSheet } from './components/AddExpenseSheet';
 import { AuthView } from './components/AuthPages';
 import { AuthRoomGate } from './components/AuthRoomGate';
 import { BottomTabBar } from './components/BottomTabBar';
+import { DesktopSidebar } from './components/DesktopSidebar';
 import { BeforeInstallPromptEvent, InstallGuideSheet } from './components/InstallGuideSheet';
 import { DownloadAppPage } from './components/DownloadAppPage';
 import { MfaGateScreen } from './components/MfaGateScreen';
@@ -1289,37 +1290,59 @@ export const App: React.FC = () => {
         <ShowcaseGallery state={state} />
       ) : (
         <div className="phone-shell" data-theme={resolvedTheme}>
-          {isPrimaryTab ? (
-            <>
-              {!isOnline && (
-                <div
-                  className="status-badge badge-pending"
-                  style={{ alignSelf: 'center', marginTop: 8 }}
-                >
-                  <WifiOff size={13} /> Offline mode — changes will sync automatically
-                </div>
-              )}
-              <SwipeTabPager
-                tabs={PRIMARY_TABS}
-                activeTab={screen as PrimaryTab}
-                disabled={addSheetOpen || installSheetOpen || profileSidebarOpen || quickMenuOpen}
-                onSelectTab={(tab) => handleNavigate(tab)}
-                renderTab={renderPrimaryTab}
-              />
-            </>
-          ) : (
-            <main className="screen-scroll">
-              {!isOnline && (
-                <div
-                  className="status-badge badge-pending"
-                  style={{ alignSelf: 'center', marginBottom: 4 }}
-                >
-                  <WifiOff size={13} /> Offline mode — changes will sync automatically
-                </div>
-              )}
-              {renderActiveScreen()}
-            </main>
+          {showAppChrome && (
+            <DesktopSidebar
+              activeScreen={screen}
+              roomName={state.room.name}
+              activeMember={activeMemberObj}
+              resolvedTheme={resolvedTheme}
+              onNavigate={(s) => handleNavigate(s)}
+              onOpenAdd={() => {
+                setEditingExpense(null);
+                setAddSheetOpen(true);
+              }}
+              onToggleTheme={() =>
+                handleUpdateSettings({
+                  theme: resolvedTheme === 'dark' ? 'light' : 'dark',
+                })
+              }
+              onOpenProfile={() => setProfileSidebarOpen(true)}
+            />
           )}
+
+          <div className="desktop-main">
+            {isPrimaryTab ? (
+              <>
+                {!isOnline && (
+                  <div
+                    className="status-badge badge-pending"
+                    style={{ alignSelf: 'center', marginTop: 8 }}
+                  >
+                    <WifiOff size={13} /> Offline mode — changes will sync automatically
+                  </div>
+                )}
+                <SwipeTabPager
+                  tabs={PRIMARY_TABS}
+                  activeTab={screen as PrimaryTab}
+                  disabled={addSheetOpen || installSheetOpen || profileSidebarOpen || quickMenuOpen}
+                  onSelectTab={(tab) => handleNavigate(tab)}
+                  renderTab={renderPrimaryTab}
+                />
+              </>
+            ) : (
+              <main className="screen-scroll">
+                {!isOnline && (
+                  <div
+                    className="status-badge badge-pending"
+                    style={{ alignSelf: 'center', marginBottom: 4 }}
+                  >
+                    <WifiOff size={13} /> Offline mode — changes will sync automatically
+                  </div>
+                )}
+                {renderActiveScreen()}
+              </main>
+            )}
+          </div>
 
           {showAppChrome && (
             <BottomTabBar
