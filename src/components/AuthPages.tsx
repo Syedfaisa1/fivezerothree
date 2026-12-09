@@ -659,6 +659,36 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
           </button>
         </section>
       )}
+
+      <div
+        className="t-caption"
+        style={{
+          textAlign: 'center',
+          fontSize: 12,
+          paddingBottom: 6,
+          display: 'flex',
+          justifyContent: 'center',
+          gap: 10,
+        }}
+      >
+        <a
+          href="/privacy.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}
+        >
+          Privacy Policy
+        </a>
+        <span>•</span>
+        <a
+          href="/terms.html"
+          target="_blank"
+          rel="noopener noreferrer"
+          style={{ color: 'var(--text-secondary)', textDecoration: 'underline' }}
+        >
+          Terms of Service
+        </a>
+      </div>
     </div>
   );
 };
