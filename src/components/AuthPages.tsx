@@ -27,6 +27,7 @@ import {
 import {
   isSupabaseConfigured,
   sendPasswordResetEmail,
+  signInWithGoogle,
   signInWithPassword,
   signUpWithPassword,
   updateUserPassword,
@@ -246,6 +247,23 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
     }
   };
 
+  const handleGoogleClick = async () => {
+    clearFeedback();
+    if (!isSupabaseConfigured) {
+      setError('Connect Supabase in .env to enable Google Sign-In.');
+      return;
+    }
+    if (inviteContext && name.trim()) {
+      onSaveInviteName?.(name.trim());
+    }
+    setBusy(true);
+    const { error: err } = await signInWithGoogle();
+    if (err) {
+      setBusy(false);
+      setError(err.message);
+    }
+  };
+
   const inputStyle: React.CSSProperties = {
     width: '100%',
     minHeight: 48,
@@ -398,18 +416,27 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
             </button>
           </form>
 
+          <div className="t-caption" style={{ textAlign: 'center' }}>or</div>
+
+          <button
+            type="button"
+            className="btn-pill"
+            disabled={busy}
+            onClick={handleGoogleClick}
+            style={{ background: '#C7B9FF', color: '#141416', width: '100%' }}
+          >
+            Continue with Google
+          </button>
+
           {onOpenQrScanner && (
-            <>
-              <div className="t-caption" style={{ textAlign: 'center' }}>or</div>
-              <button
-                type="button"
-                className="btn-sm-pill"
-                onClick={onOpenQrScanner}
-                style={{ width: '100%', background: '#FFD447', color: '#141416' }}
-              >
-                <QrCode size={16} /> Join Room via QR Scanner
-              </button>
-            </>
+            <button
+              type="button"
+              className="btn-sm-pill"
+              onClick={onOpenQrScanner}
+              style={{ width: '100%', background: '#FFD447', color: '#141416' }}
+            >
+              <QrCode size={16} /> Join Room via QR Scanner
+            </button>
           )}
 
           <div style={{ textAlign: 'center', paddingTop: 4 }}>
@@ -511,6 +538,18 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               {busy ? 'Joining...' : inviteContext ? 'Join Room' : 'Create Account'}
             </button>
           </form>
+
+          <div className="t-caption" style={{ textAlign: 'center' }}>or</div>
+
+          <button
+            type="button"
+            className="btn-pill"
+            disabled={busy}
+            onClick={handleGoogleClick}
+            style={{ background: '#C7B9FF', color: '#141416', width: '100%' }}
+          >
+            Continue with Google
+          </button>
 
           <div style={{ textAlign: 'center', paddingTop: 4 }}>
             <span className="t-caption">Already have an account? </span>
