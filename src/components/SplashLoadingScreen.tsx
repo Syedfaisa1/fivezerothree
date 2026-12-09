@@ -17,7 +17,7 @@ export const SplashLoadingScreen: React.FC<SplashLoadingScreenProps> = ({
     <div
       className={`splash-overlay ${fadingOut ? 'is-fading' : ''}`}
       role="status"
-      aria-label="Loading RoomSplit"
+      aria-label="Loading PadPay"
     >
       {/* Cozy ambient room glows */}
       <div
@@ -126,7 +126,7 @@ export const SplashLoadingScreen: React.FC<SplashLoadingScreenProps> = ({
               lineHeight: 1.1,
             }}
           >
-            RoomSplit
+            PadPay
           </h1>
           <p
             style={{

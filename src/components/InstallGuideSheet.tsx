@@ -63,7 +63,7 @@ export const InstallGuideSheet: React.FC<InstallGuideSheetProps> = ({
     <BottomSheet
       open={open}
       onClose={onClose}
-      title="Install RoomSplit"
+      title="Install PadPay"
       subtitle="Add to your Home Screen for one-tap access"
     >
       <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
@@ -81,13 +81,13 @@ export const InstallGuideSheet: React.FC<InstallGuideSheetProps> = ({
         >
           <img
             src="/icon.svg"
-            alt="RoomSplit icon"
+            alt="PadPay icon"
             width={48}
             height={48}
             style={{ borderRadius: 14, flexShrink: 0 }}
           />
           <div style={{ minWidth: 0, flex: 1 }}>
-            <div style={{ fontWeight: 800, fontSize: 16 }}>RoomSplit</div>
+            <div style={{ fontWeight: 800, fontSize: 16 }}>PadPay</div>
             <div className="t-caption">
               {platform === 'ios'
                 ? 'Detected: iPhone / iPad'
@@ -103,7 +103,7 @@ export const InstallGuideSheet: React.FC<InstallGuideSheetProps> = ({
             <CheckCircle2 size={26} style={{ margin: '0 auto 6px' }} />
             <div style={{ fontWeight: 800, fontSize: 15 }}>Already Installed</div>
             <div style={{ fontSize: 12.5, opacity: 0.85, marginTop: 3 }}>
-              You&apos;re using the installed RoomSplit app.
+              You&apos;re using the installed PadPay app.
             </div>
           </div>
         ) : platform === 'ios' ? (
@@ -266,7 +266,7 @@ export const InstallGuideSheet: React.FC<InstallGuideSheetProps> = ({
               </span>
               <div>
                 <div style={{ fontWeight: 800, fontSize: 14 }}>Click Install in your browser bar</div>
-                <div className="t-caption">Or open RoomSplit on your phone to install</div>
+                <div className="t-caption">Or open PadPay on your phone to install</div>
               </div>
             </div>
             <button

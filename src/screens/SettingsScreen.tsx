@@ -405,7 +405,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         onClick={onOpenInstallGuide}
         style={{ width: '100%', background: '#FFD447', color: '#141416' }}
       >
-        <Download size={18} /> Install RoomSplit on Phone
+        <Download size={18} /> Install PadPay on Phone
       </button>
 
       {onOpenTour && (

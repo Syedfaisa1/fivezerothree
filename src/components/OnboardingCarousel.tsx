@@ -616,7 +616,7 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({
               letterSpacing: '0.04em',
             }}
           >
-            ROOMSPLIT
+            PADPAY
           </span>
         )}
 

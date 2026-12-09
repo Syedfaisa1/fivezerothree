@@ -409,15 +409,15 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
             {qrTab === 'download' ? (
               <>
                 <div className="t-caption" style={{ textAlign: 'center' }}>
-                  Ask {qrMember.name} to scan this QR to open &amp; download RoomSplit on their phone.
+                  Ask {qrMember.name} to scan this QR to open &amp; download PadPay on their phone.
                 </div>
-                <QrCodeBox value={installLink} size={175} label="Download RoomSplit App QR" />
+                <QrCodeBox value={installLink} size={175} label="Download PadPay App QR" />
                 <div style={{ display: 'flex', gap: 8 }}>
                   <button
                     type="button"
                     className="btn-pill btn-secondary"
                     style={{ flex: 1 }}
-                    onClick={() => downloadQrPng(installLink, 'roomsplit-app-qr.png').catch(() => undefined)}
+                    onClick={() => downloadQrPng(installLink, 'padpay-app-qr.png').catch(() => undefined)}
                   >
                     <Download size={16} /> Download QR
                   </button>
@@ -426,7 +426,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                     className="btn-pill btn-primary"
                     style={{ flex: 1 }}
                     onClick={() => {
-                      const msg = `Install RoomSplit on your phone first:\n${installLink}`;
+                      const msg = `Install PadPay on your phone first:\n${installLink}`;
                       window.open(
                         `https://wa.me/?text=${encodeURIComponent(msg)}`,
                         '_blank',
@@ -479,7 +479,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
                     className="btn-pill btn-primary"
                     style={{ flex: 1 }}
                     onClick={() => {
-                      const msg = `Join *${state.room.name}* on RoomSplit as *${qrMember.name}*:\n${qrLink}`;
+                      const msg = `Join *${state.room.name}* on PadPay as *${qrMember.name}*:\n${qrLink}`;
                       window.open(
                         `https://wa.me/?text=${encodeURIComponent(msg)}`,
                         '_blank',

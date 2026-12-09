@@ -427,7 +427,7 @@ export const App: React.FC = () => {
   }, [dbRoomId, userId, refreshFromDb, triggerSnackbar]);
 
   useEffect(() => {
-    document.title = state.room.name ? `RoomSplit — ${state.room.name}` : 'RoomSplit';
+    document.title = state.room.name ? `PadPay — ${state.room.name}` : 'PadPay: Split Rent & Bills';
   }, [state.room.name]);
 
   useEffect(() => {
@@ -1236,7 +1236,7 @@ export const App: React.FC = () => {
       <div className={`desktop-toolbar ${showcaseMode ? 'desktop-toolbar-wide' : ''}`}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
           <Smartphone size={16} />
-          <span>RoomSplit{state.room.name ? ` • ${state.room.name}` : ''}</span>
+          <span>PadPay{state.room.name ? ` • ${state.room.name}` : ''}</span>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
           <button

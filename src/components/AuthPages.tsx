@@ -230,7 +230,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
       setBusy(false);
       if (err) setError(err.message);
       else {
-        setInfo('Password updated! You can continue using RoomSplit.');
+        setInfo('Password updated! You can continue using PadPay.');
         onPasswordUpdated?.();
       }
     } else {
@@ -310,7 +310,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               color: '#141416',
             }}
           >
-            ROOMSPLIT
+            PADPAY
           </span>
         </div>
 
@@ -440,7 +440,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
           )}
 
           <div style={{ textAlign: 'center', paddingTop: 4 }}>
-            <span className="t-caption">New to RoomSplit? </span>
+            <span className="t-caption">New to PadPay? </span>
             <button
               type="button"
               onClick={() => switchView('signup')}

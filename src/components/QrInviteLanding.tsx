@@ -47,7 +47,7 @@ export const QrInviteLanding: React.FC<QrInviteLandingProps> = ({
 
         <div>
           <h1 className="t-title" style={{ margin: 0, fontSize: 24 }}>
-            Join your flat on RoomSplit
+            Join your flat on PadPay
           </h1>
           <p className="t-caption" style={{ margin: '6px 0 0', maxWidth: 280 }}>
             New here? Install the app on your home screen first, or join directly below.
@@ -84,7 +84,7 @@ export const QrInviteLanding: React.FC<QrInviteLandingProps> = ({
 
       <div className="card" style={{ padding: 14, textAlign: 'center' }}>
         <div className="t-caption">
-          <strong>Already have the app installed?</strong> Open RoomSplit on your phone and tap{' '}
+          <strong>Already have the app installed?</strong> Open PadPay on your phone and tap{' '}
           <strong>Join via QR → Scan QR Code</strong>, or tap{' '}
           <strong>{isAuthenticated ? 'Join Room via QR' : 'Join via Google / Log In'}</strong> above.
         </div>

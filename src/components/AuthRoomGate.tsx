@@ -168,7 +168,7 @@ export const AuthRoomGate: React.FC<AuthRoomGateProps> = ({
           onScanned={(rawText) => {
             const details = extractClaimDetails(rawText);
             if (!details) {
-              setError("That QR doesn't look like a RoomSplit room invite. Ask your Admin for their Room QR.");
+              setError("That QR doesn't look like a PadPay room invite. Ask your Admin for their Room QR.");
               return;
             }
             setError('');

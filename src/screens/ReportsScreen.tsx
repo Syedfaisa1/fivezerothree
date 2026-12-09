@@ -127,10 +127,10 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `RoomSplit-${state.month}.csv`;
+    a.download = `PadPay-${state.month}.csv`;
     a.click();
     URL.revokeObjectURL(url);
-    onNotify(`Exported RoomSplit-${state.month}.csv`);
+    onNotify(`Exported PadPay-${state.month}.csv`);
   };
 
   const handleExportPDF = () => {
@@ -178,13 +178,13 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       y += 6;
     }
 
-    doc.save(`RoomSplit-${state.month}.pdf`);
-    onNotify(`Downloaded RoomSplit-${state.month}.pdf`);
+    doc.save(`PadPay-${state.month}.pdf`);
+    onNotify(`Downloaded PadPay-${state.month}.pdf`);
   };
 
   const handleShareWhatsApp = () => {
     const lines = [
-      `*RoomSplit • ${state.room.name} (${monthLabel})*`,
+      `*PadPay • ${state.room.name} (${monthLabel})*`,
       `Total: ${formatMoney(metrics.totalSpendPaise, currency)} (${formatMoney(
         metrics.perHeadPaise,
         currency

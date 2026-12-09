@@ -79,7 +79,7 @@ export const RoomSetupScreen: React.FC<RoomSetupScreenProps> = ({ onComplete }) 
               color: '#141416',
             }}
           >
-            WELCOME TO ROOMSPLIT
+            WELCOME TO PADPAY
           </span>
           <h1 className="t-title" style={{ margin: '8px 0 4px', color: '#141416' }}>
             Set up your flat
@@ -210,7 +210,7 @@ export const RoomSetupScreen: React.FC<RoomSetupScreenProps> = ({ onComplete }) 
       </section>
 
       <button type="submit" className="btn-pill btn-primary" style={{ width: '100%' }}>
-        Start RoomSplit <ArrowRight size={18} />
+        Start PadPay <ArrowRight size={18} />
       </button>
     </form>
   );

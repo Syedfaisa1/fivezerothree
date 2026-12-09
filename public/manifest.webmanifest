@@ -1,6 +1,6 @@
 {
-  "name": "RoomSplit — Room 503",
-  "short_name": "RoomSplit",
+  "name": "PadPay: Split Rent & Bills",
+  "short_name": "PadPay",
   "description": "Split flatmate expenses, track daily presence and meals, and settle up in seconds.",
   "start_url": "/",
   "display": "standalone",
