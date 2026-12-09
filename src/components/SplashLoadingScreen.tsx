@@ -1,6 +1,5 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { ArrowRight } from 'lucide-react';
 
 interface SplashLoadingScreenProps {
   isLoaded: boolean;
@@ -128,7 +127,7 @@ export const SplashLoadingScreen: React.FC<SplashLoadingScreenProps> = ({
       <motion.div
         animate={
           isGlidingOrSettled
-            ? { y: -120, scale: 0.75, rotate: 0, scaleX: 0.75, scaleY: 0.75 }
+            ? { y: -56, scale: 0.75, rotate: 0, scaleX: 0.75, scaleY: 0.75 }
             : stage === 'idle'
             ? {
                 y: [0, -4, 0, 4, 0],
@@ -252,57 +251,53 @@ export const SplashLoadingScreen: React.FC<SplashLoadingScreenProps> = ({
         </svg>
       </motion.div>
 
-      {/* Stage 6 (3.2s+): Welcome card & primary CTA slide up and fade in */}
+      {/* Stage 6 (3.2s+): Animated app name & tagline slide up and fade in (no button) */}
       <motion.div
-        initial={{ opacity: 0, y: 28 }}
-        animate={isSettled ? { opacity: 1, y: 0 } : { opacity: 0, y: 28 }}
+        initial={{ opacity: 0, y: 18 }}
+        animate={isSettled ? { opacity: 1, y: 0 } : { opacity: 0, y: 18 }}
         transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
         style={{
           position: 'absolute',
-          zIndex: 2,
-          bottom: 'max(48px, 12dvh)',
+          top: 'calc(50% + 18px)',
           left: 20,
           right: 20,
-          maxWidth: 360,
-          margin: '0 auto',
-          background: 'rgba(255, 255, 255, 0.92)',
-          backdropFilter: 'blur(12px)',
-          borderRadius: 26,
-          padding: '22px 20px',
-          border: '1px solid rgba(20, 20, 22, 0.08)',
-          boxShadow: '0 18px 40px rgba(20, 20, 22, 0.08)',
+          zIndex: 2,
           textAlign: 'center',
           display: 'flex',
           flexDirection: 'column',
-          gap: 12,
-          pointerEvents: isSettled ? 'auto' : 'none',
+          alignItems: 'center',
+          gap: 6,
+          pointerEvents: 'none',
         }}
       >
-        <div>
-          <h1
-            style={{
-              margin: 0,
-              fontSize: 24,
-              fontWeight: 800,
-              letterSpacing: '-0.025em',
-              color: '#141416',
-            }}
-          >
-            {roomName ? `PadPay - ${roomName}` : 'PadPay'}
-          </h1>
-          <p style={{ margin: '4px 0 0', fontSize: 13.5, color: '#5E5C56', fontWeight: 500 }}>
-            Your flat. Your split. Zero drama.
-          </p>
-        </div>
-
-        <button
-          type="button"
-          className="btn-pill btn-primary"
-          onClick={onComplete}
-          style={{ width: '100%' }}
+        <motion.h1
+          initial={{ opacity: 0, y: 14 }}
+          animate={isSettled ? { opacity: 1, y: 0 } : { opacity: 0, y: 14 }}
+          transition={{ duration: 0.32, delay: isSettled ? 0.05 : 0, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            margin: 0,
+            fontSize: 32,
+            fontWeight: 800,
+            letterSpacing: '-0.03em',
+            color: '#141416',
+          }}
         >
-          Continue <ArrowRight size={16} />
-        </button>
+          {roomName ? `PadPay - ${roomName}` : 'PadPay'}
+        </motion.h1>
+
+        <motion.p
+          initial={{ opacity: 0, y: 12 }}
+          animate={isSettled ? { opacity: 1, y: 0 } : { opacity: 0, y: 12 }}
+          transition={{ duration: 0.32, delay: isSettled ? 0.14 : 0, ease: [0.22, 1, 0.36, 1] }}
+          style={{
+            margin: 0,
+            fontSize: 14.5,
+            color: '#5E5C56',
+            fontWeight: 600,
+          }}
+        >
+          Your flat. Your split. Zero drama.
+        </motion.p>
       </motion.div>
     </motion.div>
   );
