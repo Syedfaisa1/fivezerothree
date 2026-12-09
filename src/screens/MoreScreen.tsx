@@ -4,6 +4,7 @@ import {
   ArrowLeftRight,
   ArrowUpRight,
   BarChart3,
+  Gamepad2,
   Settings,
   Users,
 } from 'lucide-react';
@@ -34,6 +35,14 @@ export const MoreScreen: React.FC<MoreScreenProps> = ({
     icon: React.ReactNode;
     cardBg: string;
   }[] = [
+    {
+      id: 'games',
+      title: 'Fun Games',
+      subtitle: 'Tic Tac Toe, Memory, Imposter, Trivia & more',
+      badge: '6 games',
+      icon: <Gamepad2 size={18} />,
+      cardBg: '#93C5FD',
+    },
     {
       id: 'settlement',
       title: 'Settlement',

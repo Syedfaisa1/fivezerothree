@@ -57,6 +57,7 @@ import { Snackbar } from './components/Snackbar';
 import { SplashLoadingScreen } from './components/SplashLoadingScreen';
 import { SwipeTabPager } from './components/SwipeTabPager';
 import { ExpensesScreen } from './screens/ExpensesScreen';
+import { GamesScreen } from './screens/GamesScreen';
 import { HomeScreen } from './screens/HomeScreen';
 import { MembersScreen } from './screens/MembersScreen';
 import { MenuScreen } from './screens/MenuScreen';
@@ -1142,6 +1143,14 @@ export const App: React.FC = () => {
       case 'menu':
       case 'more':
         return renderPrimaryTab(screen);
+      case 'games':
+        return (
+          <GamesScreen
+            state={state}
+            onBack={() => setScreen('more')}
+            onNotify={(msg) => triggerSnackbar(msg, null)}
+          />
+        );
       case 'members':
         return (
           <MembersScreen

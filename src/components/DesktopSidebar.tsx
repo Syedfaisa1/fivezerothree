@@ -1,6 +1,7 @@
 import React from 'react';
 import {
   BarChart3,
+  Gamepad2,
   Home,
   LayoutGrid,
   type LucideIcon,
@@ -34,6 +35,7 @@ const PRIMARY_NAV: { id: ScreenId; label: string; icon: LucideIcon }[] = [
 ];
 
 const ROOM_NAV: { id: ScreenId; label: string; icon: LucideIcon }[] = [
+  { id: 'games', label: 'Fun Games', icon: Gamepad2 },
   { id: 'members', label: 'Members', icon: Users },
   { id: 'settlement', label: 'Settle Up', icon: Scale },
   { id: 'reports', label: 'Reports', icon: BarChart3 },

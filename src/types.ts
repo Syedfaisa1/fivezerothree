@@ -9,6 +9,7 @@ export type ScreenId =
   | 'expenses'
   | 'menu'
   | 'more'
+  | 'games'
   | 'members'
   | 'settlement'
   | 'reports'

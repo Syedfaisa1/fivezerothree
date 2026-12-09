@@ -19,7 +19,7 @@ interface BottomTabBarProps {
   onOpenAdd: () => void;
 }
 
-const MORE_SUB_SCREENS: ScreenId[] = ['more', 'members', 'settlement', 'reports', 'settings'];
+const MORE_SUB_SCREENS: ScreenId[] = ['more', 'games', 'members', 'settlement', 'reports', 'settings'];
 
 export const BottomTabBar: React.FC<BottomTabBarProps> = ({
   activeScreen,
