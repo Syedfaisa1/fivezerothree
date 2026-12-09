@@ -366,8 +366,8 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
         title={qrMember ? `${qrMember.name}'s Room QR` : 'Roommate QR'}
         subtitle={
           qrMember?.claimed
-            ? 'Already connected — revoke to generate a new single-use QR'
-            : 'Single-use secure QR — expires automatically once scanned & claimed'
+            ? 'Already connected. Revoke to generate a new single-use QR'
+            : 'Single-use secure QR. Expires automatically once scanned & claimed'
         }
       >
         {qrMember && (

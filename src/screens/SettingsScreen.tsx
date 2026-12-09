@@ -338,7 +338,7 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
                   if (err) {
                     if (/rate limit|over_email_send_rate_limit|429/i.test(err.message)) {
                       setRateStatus(markEmailRateLimited());
-                      onNotify('2/hr email limit reached — try after reset');
+                      onNotify('2/hr email limit reached. Try after reset');
                     } else {
                       onNotify(err.message);
                     }

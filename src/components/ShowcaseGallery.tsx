@@ -168,7 +168,7 @@ export const ShowcaseGallery: React.FC<{ state: RoomSplitState }> = ({ state }) 
     <div className="showcase-grid">
       <section>
         <h2 className="showcase-section-title">
-          Light Mode — All Screens (Live Room Data)
+          Light Mode - All Screens (Live Room Data)
         </h2>
         <div className="showcase-row">
           <ShowcasePhone label="1. Home" theme="light" screen="home" state={state} />
@@ -184,7 +184,7 @@ export const ShowcaseGallery: React.FC<{ state: RoomSplitState }> = ({ state }) 
 
       <section>
         <h2 className="showcase-section-title">
-          Dark Mode (#0F1514) — Home &amp; Settlement
+          Dark Mode (#0F1514) - Home &amp; Settlement
         </h2>
         <div className="showcase-row">
           <ShowcasePhone label="Home (Dark Mode)" theme="dark" screen="home" state={state} />

@@ -495,7 +495,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
               />
               {inviteContext && (
                 <span className="t-caption" style={{ fontSize: 11.5 }}>
-                  Auto-filled by admin — you can rename it before joining.
+                  Auto-filled by admin. You can rename it before joining.
                 </span>
               )}
             </label>

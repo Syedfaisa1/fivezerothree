@@ -136,7 +136,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
   const handleExportPDF = () => {
     const doc = new jsPDF();
     doc.setFontSize(18);
-    doc.text(`${state.room.name} — ${monthLabel} Summary`, 14, 18);
+    doc.text(`${state.room.name} - ${monthLabel} Summary`, 14, 18);
     doc.setFontSize(12);
     doc.text(
       `Total Spend: ${formatMoney(metrics.totalSpendPaise, currency)} | Per head: ${formatMoney(

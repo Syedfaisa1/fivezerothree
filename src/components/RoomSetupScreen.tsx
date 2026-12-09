@@ -85,7 +85,7 @@ export const RoomSetupScreen: React.FC<RoomSetupScreenProps> = ({ onComplete }) 
             Set up your flat
           </h1>
           <p style={{ margin: 0, fontSize: 13, color: '#2E2B3D' }}>
-            Add your flatmates — edit or add more anytime.
+            Add your flatmates (you can edit or add more anytime).
           </p>
         </div>
         <MintStickerMascot size={58} />

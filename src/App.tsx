@@ -433,7 +433,7 @@ export const App: React.FC = () => {
   }, [dbRoomId, userId, refreshFromDb, triggerSnackbar]);
 
   useEffect(() => {
-    document.title = state.room.name ? `PadPay — ${state.room.name}` : 'PadPay: Split Rent & Bills';
+    document.title = state.room.name ? `PadPay - ${state.room.name}` : 'PadPay: Split Rent & Bills';
   }, [state.room.name]);
 
   useEffect(() => {
@@ -1318,7 +1318,7 @@ export const App: React.FC = () => {
                     className="status-badge badge-pending"
                     style={{ alignSelf: 'center', marginTop: 8 }}
                   >
-                    <WifiOff size={13} /> Offline mode — changes will sync automatically
+                    <WifiOff size={13} /> Offline mode: changes will sync automatically
                   </div>
                 )}
                 <SwipeTabPager
@@ -1336,7 +1336,7 @@ export const App: React.FC = () => {
                     className="status-badge badge-pending"
                     style={{ alignSelf: 'center', marginBottom: 4 }}
                   >
-                    <WifiOff size={13} /> Offline mode — changes will sync automatically
+                    <WifiOff size={13} /> Offline mode: changes will sync automatically
                   </div>
                 )}
                 {renderActiveScreen()}

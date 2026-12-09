@@ -20,7 +20,7 @@ const SLIDES: SlideDef[] = [
     eyebrow: 'BILLS & RENT',
     title: 'Split bills, not friendships',
     subtitle:
-      'Log rent, groceries, and utilities in seconds — everyone sees their exact share with zero awkward math.',
+      'Log rent, groceries, and utilities in seconds, and everyone sees their exact share with zero awkward math.',
     renderArt: () => (
       <div
         style={{
