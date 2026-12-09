@@ -275,10 +275,10 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
   };
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingTop: 4 }}>
+    <div className="auth-split-shell">
       {/* Playful Bento Hero Card */}
       <div
-        className="card"
+        className="card auth-hero-card"
         style={{
           padding: '16px 18px 0',
           borderRadius: 26,
@@ -337,11 +337,12 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
           </p>
         </div>
 
-        <div style={{ marginTop: 2, lineHeight: 0 }}>
+        <div className="auth-hero-mascot" style={{ marginTop: 2, lineHeight: 0 }}>
           <PeekingEyesMascot width={116} />
         </div>
       </div>
 
+      <div className="auth-form-col">
       {/* Feedback Alerts */}
       {error && (
         <div role="alert" className="status-badge badge-owe" style={{ whiteSpace: 'normal', padding: '10px 14px', borderRadius: 14 }}>
@@ -688,6 +689,7 @@ export const AuthPages: React.FC<AuthPagesProps> = ({
         >
           Terms of Service
         </a>
+      </div>
       </div>
     </div>
   );

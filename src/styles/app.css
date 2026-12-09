@@ -1062,6 +1062,20 @@
   display: none;
 }
 
+.auth-split-shell {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  padding-top: 4px;
+}
+
+.auth-form-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
 @media (min-width: 900px) and (hover: hover) and (pointer: fine) {
   .desktop-stage {
     padding: 0;
@@ -1208,6 +1222,34 @@
 
   .phone-shell:not(.phone-shell-showcase):not(:has(.desktop-sidebar)) .screen-scroll {
     padding: 36px max(24px, calc((100% - 460px) / 2)) 48px;
+  }
+
+  .phone-shell:not(.phone-shell-showcase):not(:has(.desktop-sidebar)) .screen-scroll:has(.auth-split-shell) {
+    padding: 20px max(32px, calc((100% - 880px) / 2));
+  }
+
+  .auth-split-shell {
+    display: grid;
+    grid-template-columns: 1fr 1.1fr;
+    gap: 24px;
+    align-items: stretch;
+    padding-top: 0;
+    margin: auto 0;
+  }
+
+  .auth-hero-card {
+    padding: 36px 28px 0 !important;
+    gap: 16px !important;
+    justify-content: center;
+  }
+
+  .auth-hero-mascot {
+    margin-top: auto !important;
+    padding-top: 12px;
+  }
+
+  .auth-form-col {
+    justify-content: center;
   }
 
   .phone-shell:not(.phone-shell-showcase) .screen-scroll::-webkit-scrollbar {
