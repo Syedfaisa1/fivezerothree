@@ -47,6 +47,7 @@ import { BottomTabBar } from './components/BottomTabBar';
 import { DesktopSidebar } from './components/DesktopSidebar';
 import { BeforeInstallPromptEvent, InstallGuideSheet } from './components/InstallGuideSheet';
 import { DownloadAppPage } from './components/DownloadAppPage';
+import { LandingPage } from './components/LandingPage';
 import { MfaGateScreen } from './components/MfaGateScreen';
 import { OnboardingCarousel } from './components/OnboardingCarousel';
 import { ProfileSidebar } from './components/ProfileSidebar';
@@ -160,8 +161,20 @@ export const App: React.FC = () => {
     return new URLSearchParams(window.location.search).get('showcase') === '1';
   });
   const [minSplashDone, setMinSplashDone] = useState(showcaseMode);
-  const [splashVisible, setSplashVisible] = useState(!showcaseMode);
+  const [splashVisible, setSplashVisible] = useState(() => {
+    if (showcaseMode || typeof window === 'undefined') return false;
+    if (window.location.pathname.replace(/\/+$/, '') === '/download') return false;
+    try {
+      const hasSbSession = Object.keys(localStorage).some(
+        (k) => k.startsWith('sb-') && k.endsWith('-auth-token')
+      );
+      return hasSbSession || !isSupabaseConfigured;
+    } catch {
+      return false;
+    }
+  });
   const [splashFadingOut, setSplashFadingOut] = useState(false);
+  const [showAuthGate, setShowAuthGate] = useState(false);
   const [onboardingDone, setOnboardingDone] = useState<boolean>(() => {
     try {
       return localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
@@ -1069,6 +1082,27 @@ export const App: React.FC = () => {
     }
 
     if (!isAuthenticated || recoveryMode) {
+      if (!recoveryMode && !showAuthGate && !pendingClaimToken) {
+        return (
+          <LandingPage
+            onLogin={() => {
+              setAuthView('login');
+              setOnboardingDone(true);
+              setShowAuthGate(true);
+            }}
+            onGetStarted={() => {
+              setAuthView('signup');
+              setShowAuthGate(true);
+            }}
+            onOpenDownload={() => {
+              setIsDownloadRoute(true);
+              if (typeof window !== 'undefined') {
+                window.history.replaceState({}, '', '/download');
+              }
+            }}
+          />
+        );
+      }
       if (!recoveryMode && !onboardingDone) {
         return (
           <OnboardingCarousel

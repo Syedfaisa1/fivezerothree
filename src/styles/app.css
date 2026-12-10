@@ -1234,6 +1234,10 @@
     padding: 20px max(32px, calc((100% - 940px) / 2));
   }
 
+  .phone-shell:not(.phone-shell-showcase):not(:has(.desktop-sidebar)) .screen-scroll:has(.landing-page-root) {
+    padding: 28px max(32px, calc((100% - 960px) / 2)) 40px;
+  }
+
   .phone-shell:not(.phone-shell-showcase):not(:has(.desktop-sidebar)) .screen-scroll:has(.auth-split-shell) > * {
     margin: auto 0;
   }
