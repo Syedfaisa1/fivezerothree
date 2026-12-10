@@ -216,9 +216,16 @@ export const App: React.FC = () => {
   } | null>(null);
 
   useEffect(() => {
-    if (showcaseMode) return;
+    if (showcaseMode || !splashVisible || minSplashDone) return;
     const t = window.setTimeout(() => setMinSplashDone(true), 2200);
     return () => window.clearTimeout(t);
+  }, [showcaseMode, splashVisible, minSplashDone]);
+
+  const triggerEntrySplash = useCallback(() => {
+    if (showcaseMode) return;
+    setMinSplashDone(false);
+    setSplashFadingOut(false);
+    setSplashVisible(true);
   }, [showcaseMode]);
 
   const handleSplashComplete = useCallback(() => {
@@ -1086,11 +1093,13 @@ export const App: React.FC = () => {
         return (
           <LandingPage
             onLogin={() => {
+              triggerEntrySplash();
               setAuthView('login');
               setOnboardingDone(true);
               setShowAuthGate(true);
             }}
             onGetStarted={() => {
+              triggerEntrySplash();
               setAuthView('signup');
               setShowAuthGate(true);
             }}
