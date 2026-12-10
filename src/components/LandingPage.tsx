@@ -173,9 +173,9 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           <img
             src="/icon.svg"
             alt="PadPay"
-            width={22}
-            height={22}
-            style={{ borderRadius: 6 }}
+            width={28}
+            height={28}
+            style={{ borderRadius: 8 }}
           />
           <span>PadPay</span>
         </a>
@@ -188,7 +188,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             style={{ color: textColor }}
             aria-label="Toggle light or dark landing theme"
           >
-            {darkTheme ? <Sun size={13} /> : <Moon size={13} />}
+            {darkTheme ? <Sun size={15} /> : <Moon size={15} />}
             <span className="hm-hide-sm">{darkTheme ? 'Light theme' : 'Dark theme'}</span>
           </button>
 
