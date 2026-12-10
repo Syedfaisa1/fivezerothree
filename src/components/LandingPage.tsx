@@ -1,9 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  ArrowDown,
   ArrowRight,
-  ArrowUp,
   CheckCircle2,
   Download,
   Gamepad2,
@@ -213,15 +211,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           >
             Log In
           </button>
-
-          <button
-            type="button"
-            className="hm-header-btn hm-header-btn-solid"
-            onClick={onGetStarted}
-            style={{ background: ctaBg, color: ctaInk }}
-          >
-            Get Started
-          </button>
         </div>
       </header>
 
@@ -254,35 +243,43 @@ export const LandingPage: React.FC<LandingPageProps> = ({
         })}
       </nav>
 
-      {/* Bottom-Left Key / Stepper Controls */}
-      <div className="hm-keys">
+      {/* Bottom-Left Minimal D-Pad Indicator (replaces bulky pill) */}
+      <div className="hm-dpad" aria-label="Slide controls">
         <button
           type="button"
+          className="hm-dpad-up"
           onClick={() => stepSlide(-1)}
           disabled={slide === 0}
           aria-label="Previous slide"
-          style={{
-            color: slide > 0 ? textColor : mutedColor,
-            opacity: slide === 0 ? 0.35 : 1,
-          }}
-        >
-          <ArrowUp size={13} />
-        </button>
-        <span style={{ fontSize: 11, fontWeight: 700, color: mutedColor }}>
-          {slide + 1}/{TOTAL_SLIDES}
-        </span>
+          style={{ background: slide > 0 ? accentColor : textColor, opacity: slide === 0 ? 0.25 : 0.9 }}
+        />
         <button
           type="button"
+          className="hm-dpad-left"
+          onClick={() => stepSlide(-1)}
+          disabled={slide === 0}
+          aria-label="Previous slide"
+          style={{ background: textColor, opacity: slide === 0 ? 0.2 : 0.5 }}
+        />
+        <button
+          type="button"
+          className="hm-dpad-down"
           onClick={() => stepSlide(1)}
           disabled={slide === TOTAL_SLIDES - 1}
           aria-label="Next slide"
           style={{
-            color: slide < TOTAL_SLIDES - 1 ? accentColor : mutedColor,
-            opacity: slide === TOTAL_SLIDES - 1 ? 0.35 : 1,
+            background: slide < TOTAL_SLIDES - 1 ? accentColor : textColor,
+            opacity: slide === TOTAL_SLIDES - 1 ? 0.25 : 0.95,
           }}
-        >
-          <ArrowDown size={13} />
-        </button>
+        />
+        <button
+          type="button"
+          className="hm-dpad-right"
+          onClick={() => stepSlide(1)}
+          disabled={slide === TOTAL_SLIDES - 1}
+          aria-label="Next slide"
+          style={{ background: textColor, opacity: slide === TOTAL_SLIDES - 1 ? 0.2 : 0.5 }}
+        />
       </div>
 
       {/* Main Slide Stage */}
@@ -358,17 +355,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 <button
                   type="button"
                   className="hm-pill-ghost"
-                  onClick={onLogin}
-                  style={{
-                    color: textColor,
-                    borderColor: darkTheme ? 'rgba(255,255,255,0.22)' : 'rgba(28,28,28,0.22)',
-                  }}
-                >
-                  Log In
-                </button>
-                <button
-                  type="button"
-                  className="hm-pill-ghost"
                   onClick={onOpenDownload}
                   style={{
                     color: textColor,
@@ -379,16 +365,6 @@ export const LandingPage: React.FC<LandingPageProps> = ({
                 </button>
               </motion.div>
             </div>
-
-            {/* Peeking Titanium Phone at Bottom */}
-            <motion.div
-              className="hm-hero-phone-peek"
-              initial={{ opacity: 0, y: 40 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.15, ease: [0.16, 1, 0.3, 1] }}
-            >
-              <PhoneFrame slide={0} dark={darkTheme} />
-            </motion.div>
           </div>
         )}
 
@@ -441,10 +417,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               </motion.div>
             </AnimatePresence>
 
-            {/* Center Persistent Titanium Phone */}
-            <div className="hm-col-center">
-              <PhoneFrame slide={slide} dark={darkTheme} />
-            </div>
+            {/* Center Column Spacer (occupied by persistent gliding PhoneFrame) */}
+            <div className="hm-col-center hm-phone-slot" aria-hidden="true" />
 
             {/* Right Column */}
             <AnimatePresence mode="wait">
@@ -620,6 +594,22 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             </div>
           </motion.div>
         )}
+        {/* Persistent Gliding Titanium Phone (peeks up on Slide 1, glides to center on Slides 2-6) */}
+        <motion.div
+          className={`hm-persistent-phone ${slide === 0 ? 'is-hero' : slide === 6 ? 'is-hidden' : 'is-center'}`}
+          initial={false}
+          animate={
+            slide === 0
+              ? { y: '56%', scale: 1.55, opacity: 1 }
+              : slide === 6
+              ? { y: '20%', scale: 0.85, opacity: 0 }
+              : { y: '0%', scale: 1, opacity: 1 }
+          }
+          transition={{ duration: 1.15, ease: [0.3, 0, 0.1, 1] }}
+          style={{ pointerEvents: slide === 6 ? 'none' : 'auto' }}
+        >
+          <PhoneFrame slide={slide} dark={darkTheme} />
+        </motion.div>
       </main>
     </div>
   );
