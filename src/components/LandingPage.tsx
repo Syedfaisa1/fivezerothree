@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
   ArrowRight,
+  ArrowUpRight,
   CheckCircle2,
   Download,
   Gamepad2,
@@ -281,6 +282,33 @@ export const LandingPage: React.FC<LandingPageProps> = ({
           style={{ background: textColor, opacity: slide === TOTAL_SLIDES - 1 ? 0.2 : 0.5 }}
         />
       </div>
+
+      {/* Bottom-Right Developer Profile Pill */}
+      <a
+        href="https://syedfaisal-5h8f.vercel.app/#home"
+        target="_blank"
+        rel="noopener noreferrer"
+        className="hm-dev-pill"
+        style={{
+          color: textColor,
+          borderColor:
+            darkTheme || isFinale
+              ? 'rgba(255, 255, 255, 0.16)'
+              : 'rgba(28, 28, 28, 0.16)',
+        }}
+        aria-label="Developed by Syed Faisal — visit portfolio"
+      >
+        <span className="hm-dev-avatar" style={{ background: accentColor, color: '#1c1c1c' }}>
+          SF
+        </span>
+        <span className="hm-dev-text">
+          <span className="hm-hide-sm" style={{ opacity: 0.72, fontWeight: 500 }}>
+            Developed by{' '}
+          </span>
+          <strong>Syed Faisal</strong>
+        </span>
+        <ArrowUpRight size={13} style={{ opacity: 0.75, flexShrink: 0 }} />
+      </a>
 
       {/* Main Slide Stage */}
       <main className="hm-main">
