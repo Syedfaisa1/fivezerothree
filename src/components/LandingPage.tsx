@@ -644,8 +644,41 @@ export const LandingPage: React.FC<LandingPageProps> = ({
 };
 
 const PhoneFrame: React.FC<{ slide: number; dark: boolean }> = ({ slide, dark }) => {
-  const screenBg = slide === 0 ? '#FF6B35' : dark ? '#18181C' : '#FAF8F5';
-  const screenInk = slide === 0 ? '#FFFFFF' : dark ? '#F4F3EF' : '#141416';
+  const [introLoader, setIntroLoader] = useState<'none' | 'coral' | 'squircle'>('none');
+  const prevSlideRef = useRef(slide);
+  const playedIntroRef = useRef(false);
+
+  // Play the PadPay loader animation inside the phone on the first scroll from Slide 1 -> Slide 2
+  useEffect(() => {
+    const prev = prevSlideRef.current;
+    prevSlideRef.current = slide;
+    if (prev === 0 && slide === 1 && !playedIntroRef.current) {
+      playedIntroRef.current = true;
+      setIntroLoader('coral');
+      const t1 = window.setTimeout(() => setIntroLoader('squircle'), 450);
+      const t2 = window.setTimeout(() => setIntroLoader('none'), 1050);
+      return () => {
+        window.clearTimeout(t1);
+        window.clearTimeout(t2);
+      };
+    }
+  }, [slide]);
+
+  const showLoaderOverlay = slide === 1 && introLoader !== 'none';
+  const screenBg =
+    slide === 0 || (showLoaderOverlay && introLoader === 'coral')
+      ? '#FF6B35'
+      : showLoaderOverlay
+      ? '#FFFFFF'
+      : dark
+      ? '#18181C'
+      : '#FAF8F5';
+  const screenInk =
+    slide === 0 || (showLoaderOverlay && introLoader === 'coral')
+      ? '#FFFFFF'
+      : dark && !showLoaderOverlay
+      ? '#F4F3EF'
+      : '#141416';
   const cardSurface = dark ? '#24242A' : '#FFFFFF';
   const cardBorder = dark ? 'rgba(255,255,255,0.08)' : 'rgba(20,20,22,0.08)';
 
@@ -673,14 +706,14 @@ const PhoneFrame: React.FC<{ slide: number; dark: boolean }> = ({ slide, dark })
 
         <AnimatePresence mode="wait">
           <motion.div
-            key={slide}
-            initial={{ opacity: 0, y: 12 }}
+            key={showLoaderOverlay ? `loader-${introLoader}` : slide}
+            initial={{ opacity: 0, y: 10 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={{ duration: 0.35, ease: [0.32, 0.72, 0, 1] }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ duration: 0.32, ease: [0.32, 0.72, 0, 1] }}
             className="hm-phone-body"
           >
-            {slide === 0 && (
+            {(slide === 0 || showLoaderOverlay) && (
               <div
                 style={{
                   flex: 1,
@@ -691,29 +724,42 @@ const PhoneFrame: React.FC<{ slide: number; dark: boolean }> = ({ slide, dark })
                   gap: 12,
                 }}
               >
-                <svg width="88" height="88" viewBox="0 0 160 160" fill="none" aria-hidden="true">
-                  <path
-                    d="M76 22C72 22 68 23.5 64.5 26.5L22 62C17.5 65.8 15 71.2 15 77V127C15 135.8 22.2 143 31 143H76V22Z"
-                    fill="#FFFFFF"
-                  />
-                  <path
-                    d="M84 22V143H129C137.8 143 145 135.8 145 127V77C145 71.2 142.5 65.8 138 62L95.5 26.5C92 23.5 88 22 84 22Z"
-                    fill="#FFD447"
-                  />
-                  <ellipse cx="54" cy="88" rx="8" ry="10" fill="#141416" />
-                  <ellipse cx="106" cy="88" rx="8" ry="10" fill="#141416" />
-                  <path
-                    d="M68 112C73 119 87 119 92 112"
-                    stroke="#141416"
-                    strokeWidth="6.5"
-                    strokeLinecap="round"
-                  />
-                </svg>
+                <motion.div
+                  animate={
+                    introLoader === 'squircle'
+                      ? { scale: [0.85, 1.08, 1], rotate: [0, -3, 0] }
+                      : { scale: 1, rotate: 0 }
+                  }
+                  transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
+                >
+                  <svg width="88" height="88" viewBox="0 0 160 160" fill="none" aria-hidden="true">
+                    <path
+                      d="M76 22C72 22 68 23.5 64.5 26.5L22 62C17.5 65.8 15 71.2 15 77V127C15 135.8 22.2 143 31 143H76V22Z"
+                      fill="#FFFFFF"
+                      stroke={introLoader === 'squircle' ? '#FF6B35' : 'none'}
+                      strokeWidth="4"
+                    />
+                    <path
+                      d="M84 22V143H129C137.8 143 145 135.8 145 127V77C145 71.2 142.5 65.8 138 62L95.5 26.5C92 23.5 88 22 84 22Z"
+                      fill="#FFD447"
+                      stroke={introLoader === 'squircle' ? '#FF6B35' : 'none'}
+                      strokeWidth="4"
+                    />
+                    <ellipse cx="54" cy="88" rx="8" ry="10" fill="#141416" />
+                    <ellipse cx="106" cy="88" rx="8" ry="10" fill="#141416" />
+                    <path
+                      d="M68 112C73 119 87 119 92 112"
+                      stroke="#141416"
+                      strokeWidth="6.5"
+                      strokeLinecap="round"
+                    />
+                  </svg>
+                </motion.div>
                 <div style={{ fontWeight: 800, fontSize: 18 }}>PadPay</div>
               </div>
             )}
 
-            {slide === 1 && (
+            {slide === 1 && !showLoaderOverlay && (
               <>
                 <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
                   <div>
