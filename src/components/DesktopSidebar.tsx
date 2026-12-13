@@ -4,6 +4,7 @@ import {
   Gamepad2,
   Home,
   LayoutGrid,
+  LogOut,
   type LucideIcon,
   Moon,
   Plus,
@@ -25,6 +26,7 @@ interface DesktopSidebarProps {
   onOpenAdd: () => void;
   onToggleTheme: () => void;
   onOpenProfile: () => void;
+  onLogout: () => void;
 }
 
 const PRIMARY_NAV: { id: ScreenId; label: string; icon: LucideIcon }[] = [
@@ -51,6 +53,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   onOpenAdd,
   onToggleTheme,
   onOpenProfile,
+  onLogout,
 }) => {
   const initial = (activeMember?.name || 'R').trim().charAt(0).toUpperCase();
 
@@ -145,7 +148,7 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             type="button"
             className="desktop-profile-btn"
             onClick={onOpenProfile}
-            aria-label={`Open profile for ${activeMember.name}`}
+            aria-label={`Open settings for ${activeMember.name}`}
           >
             <span
               className="desktop-profile-avatar"
@@ -171,6 +174,16 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             </div>
           </button>
         )}
+
+        <button
+          type="button"
+          className="desktop-logout-btn"
+          onClick={onLogout}
+          aria-label="Log Out"
+        >
+          <LogOut size={16} />
+          <span>Log Out</span>
+        </button>
       </div>
     </aside>
   );

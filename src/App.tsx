@@ -1436,7 +1436,8 @@ export const App: React.FC = () => {
                   theme: resolvedTheme === 'dark' ? 'light' : 'dark',
                 })
               }
-              onOpenProfile={() => setProfileSidebarOpen(true)}
+              onOpenProfile={() => handleNavigate('settings')}
+              onLogout={handleLogout}
             />
           )}
 

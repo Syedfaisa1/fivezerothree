@@ -116,6 +116,7 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           {activeMember && (
             <button
               type="button"
+              className="home-profile-btn"
               onClick={onOpenProfileSidebar}
               aria-label={`Open profile menu for ${activeMember.name}`}
               style={{
