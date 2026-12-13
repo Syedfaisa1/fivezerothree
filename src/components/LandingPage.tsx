@@ -651,6 +651,12 @@ const PhoneFrame: React.FC<{ slide: number; dark: boolean }> = ({ slide, dark })
 
   return (
     <div className="hm-phone-bezel">
+      {/* Realistic physical side buttons */}
+      <span className="hm-hw-btn hm-hw-silent" aria-hidden="true" />
+      <span className="hm-hw-btn hm-hw-vol-up" aria-hidden="true" />
+      <span className="hm-hw-btn hm-hw-vol-down" aria-hidden="true" />
+      <span className="hm-hw-btn hm-hw-power" aria-hidden="true" />
+
       <div
         className="hm-phone-screen"
         style={{
