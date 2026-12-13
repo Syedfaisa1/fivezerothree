@@ -1114,11 +1114,17 @@ export const App: React.FC = () => {
               setAuthView('login');
               setOnboardingDone(true);
               setShowAuthGate(true);
+              if (typeof window !== 'undefined' && getNormalizedPathname() !== '/login') {
+                window.history.pushState({}, '', '/login');
+              }
             }}
             onGetStarted={() => {
               triggerEntrySplash();
               setAuthView('signup');
               setShowAuthGate(true);
+              if (typeof window !== 'undefined' && getNormalizedPathname() !== '/login') {
+                window.history.pushState({}, '', '/login');
+              }
             }}
             onOpenDownload={() => {
               setIsDownloadRoute(true);
