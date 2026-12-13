@@ -113,6 +113,13 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </h1>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+          <button
+            type="button"
+            className="btn-sm-pill btn-primary home-desktop-add-btn"
+            onClick={onOpenAdd}
+          >
+            <Plus size={16} /> Add Expense
+          </button>
           {activeMember && (
             <button
               type="button"

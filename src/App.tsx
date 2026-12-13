@@ -115,6 +115,18 @@ function getNormalizedPathname(): string {
   return window.location.pathname.replace(/\/+$/, '') || '/';
 }
 
+function detectDesktopOrIpad(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  const wideEnough = window.innerWidth >= 768;
+  if (!wideEnough) return false;
+  const ua = navigator.userAgent || '';
+  const isIpad =
+    /iPad/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  const hasFinePointer =
+    window.matchMedia?.('(hover: hover) and (pointer: fine)').matches ?? false;
+  return isIpad || hasFinePointer;
+}
+
 const INITIAL_INSTALL_OPEN = readInitialInstallFlag();
 
 function readInitialClaimToken(): string | null {
@@ -1382,8 +1394,20 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
 
+  const [isDesktopLayout, setIsDesktopLayout] = useState<boolean>(detectDesktopOrIpad);
+
+  useEffect(() => {
+    const update = () => setIsDesktopLayout(detectDesktopOrIpad());
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
   return (
-    <div className="desktop-stage" data-stage-theme={resolvedTheme}>
+    <div
+      className="desktop-stage"
+      data-stage-theme={resolvedTheme}
+      data-desktop={isDesktopLayout ? '1' : '0'}
+    >
       <div className={`desktop-toolbar ${showcaseMode ? 'desktop-toolbar-wide' : ''}`}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 8, fontWeight: 700 }}>
           <Smartphone size={16} />
@@ -1427,10 +1451,6 @@ export const App: React.FC = () => {
               activeMember={activeMemberObj}
               resolvedTheme={resolvedTheme}
               onNavigate={(s) => handleNavigate(s)}
-              onOpenAdd={() => {
-                setEditingExpense(null);
-                setAddSheetOpen(true);
-              }}
               onToggleTheme={() =>
                 handleUpdateSettings({
                   theme: resolvedTheme === 'dark' ? 'light' : 'dark',

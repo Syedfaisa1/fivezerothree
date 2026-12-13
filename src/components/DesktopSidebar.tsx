@@ -7,7 +7,6 @@ import {
   LogOut,
   type LucideIcon,
   Moon,
-  Plus,
   ReceiptText,
   Scale,
   Settings,
@@ -23,7 +22,6 @@ interface DesktopSidebarProps {
   activeMember: Member | undefined;
   resolvedTheme: 'light' | 'dark';
   onNavigate: (screen: ScreenId) => void;
-  onOpenAdd: () => void;
   onToggleTheme: () => void;
   onOpenProfile: () => void;
   onLogout: () => void;
@@ -50,7 +48,6 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
   activeMember,
   resolvedTheme,
   onNavigate,
-  onOpenAdd,
   onToggleTheme,
   onOpenProfile,
   onLogout,
@@ -83,15 +80,6 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
             </div>
           </div>
         </div>
-
-        <button
-          type="button"
-          className="btn-pill btn-primary"
-          onClick={onOpenAdd}
-          style={{ width: '100%', minHeight: 40, fontSize: 13.5 }}
-        >
-          <Plus size={17} /> Add Expense
-        </button>
 
         <nav className="desktop-nav-group" aria-label="Primary sections">
           <div className="desktop-nav-label">Menu</div>
