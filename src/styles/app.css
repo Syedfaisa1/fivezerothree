@@ -1140,6 +1140,15 @@
   display: none;
 }
 
+.home-desktop-grid,
+.home-left-col,
+.home-right-col {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+  min-width: 0;
+}
+
 .auth-split-shell {
   display: flex;
   flex-direction: column;
@@ -1307,7 +1316,26 @@
   }
 
   .phone-shell:not(.phone-shell-showcase) .screen-scroll {
-    padding: 28px max(32px, calc((100% - 920px) / 2)) 40px;
+    padding: 24px 32px 36px;
+  }
+
+  .home-desktop-grid {
+    display: grid;
+    grid-template-columns: 1.25fr 0.95fr;
+    gap: 20px;
+    align-items: start;
+  }
+
+  .home-left-col .h-strip {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 10px;
+    overflow: visible;
+    padding-bottom: 0;
+  }
+
+  .home-left-col .h-strip > button {
+    width: 100% !important;
   }
 
   .phone-shell:not(.phone-shell-showcase):not(:has(.desktop-sidebar)) .screen-scroll {

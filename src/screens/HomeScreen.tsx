@@ -195,6 +195,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
         </div>
       )}
 
+      <div className="home-desktop-grid">
+      <div className="home-left-col">
       {/* Auto-Sliding Hero Bento Carousel: Monthly Total + Fun Games */}
       <div
         onMouseEnter={() => setHeroPaused(true)}
@@ -647,7 +649,9 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
             })}
         </div>
       </section>
+      </div>
 
+      <div className="home-right-col">
       {/* Recent Expenses or Playful Empty State */}
       <section aria-label="Recent expenses">
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 }}>
@@ -755,6 +759,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
           </div>
         )}
       </section>
+      </div>
+      </div>
     </div>
   );
 };

@@ -1285,6 +1285,9 @@ export const App: React.FC = () => {
       showAppChrome && state.room.name
         ? `PadPay - ${state.room.name}`
         : 'PadPay: Split Rent & Bills';
+    if (showAppChrome && typeof window !== 'undefined' && getNormalizedPathname() === '/login') {
+      window.history.replaceState({}, '', '/');
+    }
   }, [showAppChrome, state.room.name]);
   const isPrimaryTab =
     showAppChrome && (PRIMARY_TABS as readonly ScreenId[]).includes(screen);
