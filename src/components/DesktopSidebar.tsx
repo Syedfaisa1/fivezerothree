@@ -88,9 +88,9 @@ export const DesktopSidebar: React.FC<DesktopSidebarProps> = ({
           type="button"
           className="btn-pill btn-primary"
           onClick={onOpenAdd}
-          style={{ width: '100%' }}
+          style={{ width: '100%', minHeight: 40, fontSize: 13.5 }}
         >
-          <Plus size={18} /> Add Expense
+          <Plus size={17} /> Add Expense
         </button>
 
         <nav className="desktop-nav-group" aria-label="Primary sections">
