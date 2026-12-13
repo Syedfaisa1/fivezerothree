@@ -3,7 +3,6 @@ import {
   BarChart3,
   Gamepad2,
   Home,
-  LayoutGrid,
   LogOut,
   type LucideIcon,
   Moon,
@@ -31,7 +30,6 @@ const PRIMARY_NAV: { id: ScreenId; label: string; icon: LucideIcon }[] = [
   { id: 'home', label: 'Home', icon: Home },
   { id: 'expenses', label: 'Expenses', icon: ReceiptText },
   { id: 'menu', label: 'Menu', icon: UtensilsCrossed },
-  { id: 'more', label: 'More', icon: LayoutGrid },
 ];
 
 const ROOM_NAV: { id: ScreenId; label: string; icon: LucideIcon }[] = [

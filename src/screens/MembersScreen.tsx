@@ -111,7 +111,7 @@ export const MembersScreen: React.FC<MembersScreenProps> = ({
         )}
       </header>
 
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+      <div className="members-list-grid">
         {state.members.map((m) => {
           const sum = metrics.memberSummaries[m.id] || {
             paidPaise: 0,

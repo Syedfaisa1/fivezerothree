@@ -167,7 +167,7 @@ export const SettlementScreen: React.FC<SettlementScreenProps> = ({
             <div className="t-caption">No transfers needed right now.</div>
           </div>
         ) : (
-          <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div className="settlement-transfers-grid">
             {metrics.transfers.map((tr) => {
               const fromM = state.members.find((m) => m.id === tr.from);
               const toM = state.members.find((m) => m.id === tr.to);

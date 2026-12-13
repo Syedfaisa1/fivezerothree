@@ -340,12 +340,11 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
       </section>
 
       {/* Export & Share */}
-      <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ display: 'flex', gap: 10 }}>
+      <div className="reports-actions-row">
+        <div className="reports-export-pair">
           <button
             type="button"
             className="btn-pill btn-secondary"
-            style={{ flex: 1 }}
             onClick={handleExportCSV}
           >
             <Download size={17} /> Export CSV
@@ -353,7 +352,6 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
           <button
             type="button"
             className="btn-pill btn-secondary"
-            style={{ flex: 1 }}
             onClick={handleExportPDF}
           >
             <FileText size={17} /> Export PDF
@@ -361,8 +359,7 @@ export const ReportsScreen: React.FC<ReportsScreenProps> = ({
         </div>
         <button
           type="button"
-          className="btn-pill btn-primary"
-          style={{ width: '100%' }}
+          className="btn-pill btn-primary reports-whatsapp-btn"
           onClick={handleShareWhatsApp}
         >
           <Share2 size={18} /> {sharedFeedback ? 'Copied Summary!' : 'Share summary to WhatsApp'}

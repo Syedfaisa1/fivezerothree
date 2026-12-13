@@ -58,6 +58,8 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
   const [rateStatus, setRateStatus] = useState(() => getEmailRateStatus());
   const [heroSlide, setHeroSlide] = useState<0 | 1>(0);
   const [heroPaused, setHeroPaused] = useState(false);
+  const heroSwipeRef = React.useRef<{ x: number; y: number } | null>(null);
+  const heroDraggedRef = React.useRef(false);
 
   useEffect(() => {
     if (heroPaused) return;
@@ -207,11 +209,41 @@ export const HomeScreen: React.FC<HomeScreenProps> = ({
       <div className="home-left-col">
       {/* Auto-Sliding Hero Bento Carousel: Monthly Total + Fun Games */}
       <div
+        data-no-tab-swipe="true"
         onMouseEnter={() => setHeroPaused(true)}
-        onMouseLeave={() => setHeroPaused(false)}
+        onMouseLeave={() => {
+          setHeroPaused(false);
+          heroSwipeRef.current = null;
+        }}
         onTouchStart={() => setHeroPaused(true)}
         onTouchEnd={() => setHeroPaused(false)}
-        style={{ display: 'flex', flexDirection: 'column', gap: 8 }}
+        onPointerDown={(e) => {
+          if (e.button !== 0 && e.pointerType === 'mouse') return;
+          heroDraggedRef.current = false;
+          heroSwipeRef.current = { x: e.clientX, y: e.clientY };
+        }}
+        onPointerUp={(e) => {
+          const start = heroSwipeRef.current;
+          heroSwipeRef.current = null;
+          if (!start) return;
+          const dx = e.clientX - start.x;
+          const dy = e.clientY - start.y;
+          if (Math.abs(dx) > 36 && Math.abs(dx) > Math.abs(dy) * 1.15) {
+            heroDraggedRef.current = true;
+            setHeroSlide(dx < 0 ? 1 : 0);
+          }
+        }}
+        onPointerCancel={() => {
+          heroSwipeRef.current = null;
+        }}
+        onClickCapture={(e) => {
+          if (heroDraggedRef.current) {
+            e.preventDefault();
+            e.stopPropagation();
+            heroDraggedRef.current = false;
+          }
+        }}
+        style={{ display: 'flex', flexDirection: 'column', gap: 8, touchAction: 'pan-y' }}
       >
         <div
           style={{

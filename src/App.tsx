@@ -1225,7 +1225,7 @@ export const App: React.FC = () => {
         return (
           <GamesScreen
             state={state}
-            onBack={() => setScreen('more')}
+            onBack={() => setScreen(isDesktopLayout ? 'home' : 'more')}
             onNotify={(msg) => triggerSnackbar(msg, null)}
           />
         );
@@ -1234,7 +1234,7 @@ export const App: React.FC = () => {
           <MembersScreen
             state={state}
             metrics={metrics}
-            onBack={() => setScreen('more')}
+            onBack={() => setScreen(isDesktopLayout ? 'home' : 'more')}
             onSelectActiveMember={(id) =>
               setState((prev) => ({ ...prev, activeMemberId: id }))
             }
@@ -1250,7 +1250,7 @@ export const App: React.FC = () => {
           <SettlementScreen
             state={state}
             metrics={metrics}
-            onBack={() => setScreen('more')}
+            onBack={() => setScreen(isDesktopLayout ? 'home' : 'more')}
             onToggleTransferPaid={handleToggleTransferPaid}
             onCloseMonth={handleCloseMonth}
           />
@@ -1260,7 +1260,7 @@ export const App: React.FC = () => {
           <ReportsScreen
             state={state}
             metrics={metrics}
-            onBack={() => setScreen('more')}
+            onBack={() => setScreen(isDesktopLayout ? 'home' : 'more')}
             onNotify={(msg) => triggerSnackbar(msg, null)}
           />
         );
@@ -1271,7 +1271,7 @@ export const App: React.FC = () => {
             userEmail={activeEmail}
             userName={activeName}
             offlineQueueCount={offlineQueueCount}
-            onBack={() => setScreen('more')}
+            onBack={() => setScreen(isDesktopLayout ? 'home' : 'more')}
             onOpenInstallGuide={() => setInstallSheetOpen(true)}
             onOpenTour={() => setTourPreviewOpen(true)}
             onUpdateRoomName={(name) => {
@@ -1402,6 +1402,12 @@ export const App: React.FC = () => {
     return () => window.removeEventListener('resize', update);
   }, []);
 
+  useEffect(() => {
+    if (isDesktopLayout && screen === 'more') {
+      setScreen('home');
+    }
+  }, [isDesktopLayout, screen]);
+
   return (
     <div
       className="desktop-stage"
@@ -1462,7 +1468,7 @@ export const App: React.FC = () => {
           )}
 
           <div className="desktop-main">
-            {isPrimaryTab ? (
+            {isPrimaryTab && !isDesktopLayout ? (
               <>
                 {!isOnline && (
                   <div

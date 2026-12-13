@@ -357,67 +357,71 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         )}
       </section>
 
-      {/* Security: Authenticator App (TOTP 2FA) */}
-      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
-        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <ShieldCheck size={18} color={hasMfa ? 'var(--get-text)' : 'var(--text-primary)'} />
-            <div>
-              <div style={{ fontWeight: 700, fontSize: 15 }}>Authenticator App (2FA)</div>
-              <div className="t-caption">
-                {hasMfa
-                  ? 'Protected with Google Authenticator / Authy'
-                  : 'Free 6-digit code lock on sign-in'}
+      <div className="settings-auth-install-grid">
+        {/* Security: Authenticator App (TOTP 2FA) */}
+        <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+          <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <ShieldCheck size={18} color={hasMfa ? 'var(--get-text)' : 'var(--text-primary)'} />
+              <div>
+                <div style={{ fontWeight: 700, fontSize: 15 }}>Authenticator App (2FA)</div>
+                <div className="t-caption">
+                  {hasMfa
+                    ? 'Protected with Google Authenticator / Authy'
+                    : 'Free 6-digit code lock on sign-in'}
+                </div>
               </div>
             </div>
+            <span className={`status-badge ${hasMfa ? 'badge-get' : 'badge-pending'}`}>
+              {hasMfa ? 'ON' : 'OFF'}
+            </span>
           </div>
-          <span className={`status-badge ${hasMfa ? 'badge-get' : 'badge-pending'}`}>
-            {hasMfa ? 'ON' : 'OFF'}
-          </span>
-        </div>
 
-        {hasMfa ? (
-          <button
-            type="button"
-            className="btn-sm-pill btn-secondary"
-            disabled={mfaBusy}
-            style={{ color: 'var(--owe-text)', width: '100%' }}
-            onClick={() => handleDisableMfa(mfaFactors[0].id)}
-          >
-            Disable Authenticator App
-          </button>
-        ) : (
+          {hasMfa ? (
+            <button
+              type="button"
+              className="btn-sm-pill btn-secondary"
+              disabled={mfaBusy}
+              style={{ color: 'var(--owe-text)', width: '100%' }}
+              onClick={() => handleDisableMfa(mfaFactors[0].id)}
+            >
+              Disable Authenticator App
+            </button>
+          ) : (
+            <button
+              type="button"
+              className="btn-pill"
+              onClick={handleStartMfaEnroll}
+              style={{ width: '100%', background: '#C7B9FF', color: '#141416' }}
+            >
+              <ShieldCheck size={17} /> Enable Authenticator App (Free)
+            </button>
+          )}
+        </section>
+
+        <div className="settings-install-stack">
+          {/* Install on Mobile */}
           <button
             type="button"
             className="btn-pill"
-            onClick={handleStartMfaEnroll}
-            style={{ width: '100%', background: '#C7B9FF', color: '#141416' }}
+            onClick={onOpenInstallGuide}
+            style={{ width: '100%', background: '#FFD447', color: '#141416' }}
           >
-            <ShieldCheck size={17} /> Enable Authenticator App (Free)
+            <Download size={18} /> Install PadPay on Phone
           </button>
-        )}
-      </section>
 
-      {/* Install on Mobile */}
-      <button
-        type="button"
-        className="btn-pill"
-        onClick={onOpenInstallGuide}
-        style={{ width: '100%', background: '#FFD447', color: '#141416' }}
-      >
-        <Download size={18} /> Install PadPay on Phone
-      </button>
-
-      {onOpenTour && (
-        <button
-          type="button"
-          className="btn-pill btn-secondary"
-          onClick={onOpenTour}
-          style={{ width: '100%' }}
-        >
-          View Welcome Onboarding
-        </button>
-      )}
+          {onOpenTour && (
+            <button
+              type="button"
+              className="btn-pill btn-secondary"
+              onClick={onOpenTour}
+              style={{ width: '100%' }}
+            >
+              View Welcome Onboarding
+            </button>
+          )}
+        </div>
+      </div>
 
       {/* Room & Supabase Sync Card */}
       <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
