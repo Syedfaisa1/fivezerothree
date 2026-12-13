@@ -296,7 +296,7 @@ export const LandingPage: React.FC<LandingPageProps> = ({
               ? 'rgba(255, 255, 255, 0.16)'
               : 'rgba(28, 28, 28, 0.16)',
         }}
-        aria-label="Developed by Syed Faisal — visit portfolio"
+        aria-label="Developed by Syed Faisal - visit portfolio"
       >
         <span className="hm-dev-avatar" style={{ background: accentColor, color: '#1c1c1c' }}>
           SF
@@ -630,8 +630,8 @@ export const LandingPage: React.FC<LandingPageProps> = ({
             slide === 0
               ? { y: '56%', scale: 1.55, opacity: 1 }
               : slide === 6
-              ? { y: '20%', scale: 0.85, opacity: 0 }
-              : { y: '0%', scale: 1, opacity: 1 }
+                ? { y: '20%', scale: 0.85, opacity: 0 }
+                : { y: '0%', scale: 1, opacity: 1 }
           }
           transition={{ duration: 1.15, ease: [0.3, 0, 0.1, 1] }}
           style={{ pointerEvents: slide === 6 ? 'none' : 'auto' }}

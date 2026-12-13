@@ -3,12 +3,16 @@
 @tailwind utilities;
 
 @layer base {
-  *, *::before, *::after {
+
+  *,
+  *::before,
+  *::after {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
   }
 
-  html, body {
+  html,
+  body {
     margin: 0;
     padding: 0;
     height: 100%;
@@ -21,7 +25,10 @@
     line-height: 1.45;
   }
 
-  button, input, select, textarea {
+  button,
+  input,
+  select,
+  textarea {
     font-family: inherit;
     color: inherit;
   }
@@ -38,7 +45,9 @@
     transform: scale(0.97);
   }
 
-  button:focus-visible, input:focus-visible, select:focus-visible {
+  button:focus-visible,
+  input:focus-visible,
+  select:focus-visible {
     outline: 2px solid var(--accent-orange);
     outline-offset: 2px;
   }
@@ -523,6 +532,7 @@
     opacity: 0;
     transform: translateY(12px) scale(0.92);
   }
+
   to {
     opacity: 1;
     transform: translateY(0) scale(1);
@@ -591,13 +601,25 @@
 }
 
 @keyframes slideUp {
-  from { transform: translateY(28px); opacity: 0.7; }
-  to { transform: translateY(0); opacity: 1; }
+  from {
+    transform: translateY(28px);
+    opacity: 0.7;
+  }
+
+  to {
+    transform: translateY(0);
+    opacity: 1;
+  }
 }
 
 @keyframes fadeIn {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
 }
 
 .snackbar {
@@ -640,8 +662,13 @@
 }
 
 @keyframes shrinkBar {
-  from { width: 100%; }
-  to { width: 0%; }
+  from {
+    width: 100%;
+  }
+
+  to {
+    width: 0%;
+  }
 }
 
 .skeleton {
@@ -652,8 +679,13 @@
 }
 
 @keyframes shimmer {
-  0% { background-position: 200% 0; }
-  100% { background-position: -200% 0; }
+  0% {
+    background-position: 200% 0;
+  }
+
+  100% {
+    background-position: -200% 0;
+  }
 }
 
 .h-strip {
@@ -866,22 +898,29 @@
 }
 
 @keyframes splashHop {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0) scale(1);
   }
+
   35% {
     transform: translateY(-10px) scale(1.06, 0.96);
   }
+
   55% {
     transform: translateY(-2px) scale(0.98, 1.03);
   }
 }
 
 @keyframes splashChipPop {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: translateY(0) scale(1);
     opacity: 0.88;
   }
+
   50% {
     transform: translateY(-3px) scale(1.04);
     opacity: 1;
@@ -892,6 +931,7 @@
   0% {
     transform: translate(0, 0) scale(1);
   }
+
   100% {
     transform: translate(12px, -14px) scale(1.08);
   }
@@ -901,12 +941,14 @@
   0% {
     width: 12%;
   }
+
   100% {
     width: 100%;
   }
 }
 
 @media (prefers-reduced-motion: reduce) {
+
   .splash-glow,
   .splash-buddy,
   .splash-share-chip,
@@ -916,6 +958,7 @@
   .onb-spark {
     animation: none;
   }
+
   .splash-progress-bar {
     width: 100%;
   }
@@ -938,16 +981,20 @@
   0% {
     transform: translateY(0px) rotate(0deg);
   }
+
   100% {
     transform: translateY(-7px) rotate(1.5deg);
   }
 }
 
 @keyframes onbSpark {
-  0%, 100% {
+
+  0%,
+  100% {
     transform: scale(0.92) rotate(0deg);
     opacity: 0.75;
   }
+
   50% {
     transform: scale(1.12) rotate(12deg);
     opacity: 1;
@@ -989,6 +1036,7 @@
   from {
     transform: translateX(100%);
   }
+
   to {
     transform: translateX(0);
   }
@@ -1023,10 +1071,37 @@
   border-width: 0;
 }
 
-.qr-corner-tl { top: 0; left: 0; border-top-width: 4px; border-left-width: 4px; border-top-left-radius: 12px; }
-.qr-corner-tr { top: 0; right: 0; border-top-width: 4px; border-right-width: 4px; border-top-right-radius: 12px; }
-.qr-corner-bl { bottom: 0; left: 0; border-bottom-width: 4px; border-left-width: 4px; border-bottom-left-radius: 12px; }
-.qr-corner-br { bottom: 0; right: 0; border-bottom-width: 4px; border-right-width: 4px; border-bottom-right-radius: 12px; }
+.qr-corner-tl {
+  top: 0;
+  left: 0;
+  border-top-width: 4px;
+  border-left-width: 4px;
+  border-top-left-radius: 12px;
+}
+
+.qr-corner-tr {
+  top: 0;
+  right: 0;
+  border-top-width: 4px;
+  border-right-width: 4px;
+  border-top-right-radius: 12px;
+}
+
+.qr-corner-bl {
+  bottom: 0;
+  left: 0;
+  border-bottom-width: 4px;
+  border-left-width: 4px;
+  border-bottom-left-radius: 12px;
+}
+
+.qr-corner-br {
+  bottom: 0;
+  right: 0;
+  border-bottom-width: 4px;
+  border-right-width: 4px;
+  border-bottom-right-radius: 12px;
+}
 
 .qr-scan-beam {
   position: absolute;
@@ -1039,10 +1114,13 @@
 }
 
 @keyframes qrBeamMove {
-  0%, 100% {
+
+  0%,
+  100% {
     top: 10%;
     opacity: 0.65;
   }
+
   50% {
     top: 86%;
     opacity: 1;
@@ -1245,7 +1323,7 @@
     overflow: hidden;
   }
 
-  .phone-shell:not(.phone-shell-showcase):not(:has(.desktop-sidebar)) .screen-scroll:has(.auth-split-shell) > * {
+  .phone-shell:not(.phone-shell-showcase):not(:has(.desktop-sidebar)) .screen-scroll:has(.auth-split-shell)>* {
     margin: auto 0;
   }
 
@@ -1535,10 +1613,25 @@
   transition: opacity 200ms ease, background 200ms ease;
 }
 
-.hm-dpad-up { grid-column: 2; grid-row: 1; }
-.hm-dpad-left { grid-column: 1; grid-row: 2; }
-.hm-dpad-down { grid-column: 2; grid-row: 2; }
-.hm-dpad-right { grid-column: 3; grid-row: 2; }
+.hm-dpad-up {
+  grid-column: 2;
+  grid-row: 1;
+}
+
+.hm-dpad-left {
+  grid-column: 1;
+  grid-row: 2;
+}
+
+.hm-dpad-down {
+  grid-column: 2;
+  grid-row: 2;
+}
+
+.hm-dpad-right {
+  grid-column: 3;
+  grid-row: 2;
+}
 
 .hm-dev-pill {
   position: absolute;
@@ -1901,6 +1994,7 @@
 
 /* Mobile Responsive (< 900px) */
 @media (max-width: 899px) {
+
   .hm-hide-sm,
   .hm-ticks {
     display: none !important;
