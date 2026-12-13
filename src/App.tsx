@@ -102,6 +102,19 @@ function readInitialInstallFlag(): boolean {
   return false;
 }
 
+function isStandalonePwa(): boolean {
+  if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
+  return (
+    window.matchMedia?.('(display-mode: standalone)').matches ||
+    Boolean((navigator as Navigator & { standalone?: boolean }).standalone)
+  );
+}
+
+function getNormalizedPathname(): string {
+  if (typeof window === 'undefined') return '/';
+  return window.location.pathname.replace(/\/+$/, '') || '/';
+}
+
 const INITIAL_INSTALL_OPEN = readInitialInstallFlag();
 
 function readInitialClaimToken(): string | null {
@@ -163,7 +176,9 @@ export const App: React.FC = () => {
   const [minSplashDone, setMinSplashDone] = useState(showcaseMode);
   const [splashVisible, setSplashVisible] = useState(() => {
     if (showcaseMode || typeof window === 'undefined') return false;
-    if (window.location.pathname.replace(/\/+$/, '') === '/download') return false;
+    const path = getNormalizedPathname();
+    if (path === '/download') return false;
+    if (isStandalonePwa() || path === '/login') return true;
     try {
       const hasSbSession = Object.keys(localStorage).some(
         (k) => k.startsWith('sb-') && k.endsWith('-auth-token')
@@ -174,7 +189,9 @@ export const App: React.FC = () => {
     }
   });
   const [splashFadingOut, setSplashFadingOut] = useState(false);
-  const [showAuthGate, setShowAuthGate] = useState(false);
+  const [showAuthGate, setShowAuthGate] = useState(() => {
+    return isStandalonePwa() || getNormalizedPathname() === '/login';
+  });
   const [onboardingDone, setOnboardingDone] = useState<boolean>(() => {
     try {
       return localStorage.getItem(ONBOARDING_DONE_KEY) === '1';
