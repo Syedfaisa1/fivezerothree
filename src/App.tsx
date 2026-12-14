@@ -52,6 +52,7 @@ import { LandingPage } from './components/LandingPage';
 import { MfaGateScreen } from './components/MfaGateScreen';
 import { OnboardingCarousel } from './components/OnboardingCarousel';
 import { ProfileSidebar } from './components/ProfileSidebar';
+import { PwaUpdatePrompt } from './components/PwaUpdatePrompt';
 import { QrInviteLanding } from './components/QrInviteLanding';
 import { RoomSetupScreen } from './components/RoomSetupScreen';
 import { ShowcaseGallery } from './components/ShowcaseGallery';
@@ -1655,6 +1656,8 @@ export const App: React.FC = () => {
             deferredPrompt={deferredInstallPrompt}
             onInstalled={() => setDeferredInstallPrompt(null)}
           />
+
+          <PwaUpdatePrompt />
 
           {showAppChrome && (
             <ProfileSidebar

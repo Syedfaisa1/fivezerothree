@@ -183,21 +183,52 @@ export async function fetchRoomStateFromSupabase(
 ): Promise<RoomSplitState | null> {
   if (!supabase) return null;
 
-  const [roomRes, membersRes, monthsRes, expRes, mealsRes, payRes, actRes] =
+  const [roomRes, safeMembersRes, monthsRes, expRes, mealsRes, payRes, actRes] =
     await Promise.all([
-      supabase.from('rooms').select('*').eq('id', roomId).single(),
-      supabase.from('members').select('*').eq('room_id', roomId).order('created_at', { ascending: true }),
-      supabase.from('months').select('*').eq('room_id', roomId),
-      supabase.from('expenses').select('*').eq('room_id', roomId).is('deleted_at', null).order('expense_date', { ascending: false }),
-      supabase.from('meal_entries').select('*').eq('room_id', roomId),
-      supabase.from('payments').select('*').eq('room_id', roomId),
-      supabase.from('activity_log').select('*').eq('room_id', roomId).order('created_at', { ascending: false }).limit(20),
+      supabase
+        .from('rooms')
+        .select('id, name, invite_code, currency, default_split, language, categories, weekly_menu')
+        .eq('id', roomId)
+        .single(),
+      supabase.rpc('get_room_members_safe', { p_room_id: roomId }),
+      supabase.from('months').select('id, month_key, status').eq('room_id', roomId),
+      supabase
+        .from('expenses')
+        .select(
+          'id, title, amount_paise, category, expense_date, paid_by, split_rule, included_members, single_member, note, created_by, deleted_at, history'
+        )
+        .eq('room_id', roomId)
+        .is('deleted_at', null)
+        .order('expense_date', { ascending: false }),
+      supabase.from('meal_entries').select('month_id, member_counts, guest_meals').eq('room_id', roomId),
+      supabase.from('payments').select('month_id, transfer_key, status').eq('room_id', roomId),
+      supabase
+        .from('activity_log')
+        .select('id, created_at, actor_member_id, action')
+        .eq('room_id', roomId)
+        .order('created_at', { ascending: false })
+        .limit(20),
     ]);
 
   if (roomRes.error || !roomRes.data) return null;
 
+  // Fallback to explicit columns if migration 005 has not been run yet
+  let rawMembers: Array<Record<string, unknown>> = [];
+  let usedSafeRpc = false;
+  if (!safeMembersRes.error && Array.isArray(safeMembersRes.data)) {
+    rawMembers = safeMembersRes.data as Array<Record<string, unknown>>;
+    usedSafeRpc = true;
+  } else {
+    const fallbackRes = await supabase
+      .from('members')
+      .select('id, name, color, upi_id, role, user_id, claim_token')
+      .eq('room_id', roomId)
+      .order('created_at', { ascending: true });
+    rawMembers = (fallbackRes.data || []) as Array<Record<string, unknown>>;
+  }
+
   const r = roomRes.data;
-  const members: Member[] = (membersRes.data || []).map((row, idx) => ({
+  const members: Member[] = rawMembers.map((row, idx) => ({
     id: row.id as string,
     name: row.name as string,
     initial: (row.name as string).charAt(0).toUpperCase(),
@@ -205,11 +236,13 @@ export async function fetchRoomStateFromSupabase(
     badgeTextColor: '#FFFFFF',
     upiId: (row.upi_id as string) || '',
     role: (row.role as 'admin' | 'member') || 'member',
-    claimed: Boolean(row.user_id),
+    claimed: usedSafeRpc ? Boolean(row.claimed) : Boolean(row.user_id),
     claimToken: (row.claim_token as string) || null,
   }));
 
-  const myMember = (membersRes.data || []).find((m) => m.user_id === currentUserId);
+  const myMember = usedSafeRpc
+    ? rawMembers.find((m) => Boolean(m.is_self))
+    : rawMembers.find((m) => m.user_id === currentUserId);
   const monthRows = monthsRes.data || [];
   const monthIdToKey: Record<string, string> = {};
   const closedMonths: string[] = [];
