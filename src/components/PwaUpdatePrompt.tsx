@@ -23,6 +23,9 @@ export const PwaUpdatePrompt: React.FC = () => {
       },
       onRegisteredSW(_swUrl, registration) {
         if (!registration) return;
+        if (registration.waiting) {
+          setNeedRefresh(true);
+        }
         const check = () => {
           if (navigator.onLine) {
             void registration.update();

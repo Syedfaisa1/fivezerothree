@@ -169,27 +169,6 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
         </div>
       ) : (
         <div style={{ display: 'flex', flexDirection: 'column', gap: 9 }}>
-          {/* Big Amount Display */}
-          <div
-            style={{
-              padding: '10px 16px',
-              borderRadius: 18,
-              background: '#FFD447',
-              color: '#141416',
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-            }}
-          >
-            <span style={{ fontSize: 12.5, fontWeight: 800 }}>
-              AMOUNT
-            </span>
-            <div className="t-amount-lg tabular" style={{ color: '#141416' }}>
-              {symbol}
-              {new Intl.NumberFormat('en-IN').format(numericRupees)}
-            </div>
-          </div>
-
           {/* Categories */}
           <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 5 }}>
             {enabledCats.map((cat) => {
@@ -444,7 +423,62 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
             }}
           />
 
-          {/* Big Amount Keypad */}
+          {/* Big Amount Display (directly above keypad / typeable on desktop & mobile) */}
+          <label
+            style={{
+              padding: '10px 16px',
+              borderRadius: 18,
+              background: '#FFD447',
+              color: '#141416',
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+              gap: 10,
+              cursor: 'text',
+            }}
+          >
+            <span style={{ fontSize: 12.5, fontWeight: 800, flexShrink: 0 }}>
+              AMOUNT
+            </span>
+            <div
+              className="t-amount-lg tabular"
+              style={{
+                color: '#141416',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'flex-end',
+                flex: 1,
+                minWidth: 0,
+              }}
+            >
+              <span>{symbol}</span>
+              <input
+                type="text"
+                inputMode="numeric"
+                aria-label="Expense amount"
+                value={amountStr === '0' ? '' : amountStr}
+                placeholder="0"
+                onChange={(e) => {
+                  const digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 7);
+                  setAmountStr(digits.replace(/^0+(?=\d)/, '') || '0');
+                }}
+                style={{
+                  width: `${Math.max(1, (amountStr === '0' ? '0' : amountStr).length)}ch`,
+                  maxWidth: '100%',
+                  minWidth: 22,
+                  border: 'none',
+                  outline: 'none',
+                  background: 'transparent',
+                  color: '#141416',
+                  font: 'inherit',
+                  textAlign: 'right',
+                  padding: 0,
+                }}
+              />
+            </div>
+          </label>
+
+          {/* Big Amount Keypad (shown on mobile touch, hidden on desktop where keyboard is used) */}
           <div className="keypad-grid" role="group" aria-label="Amount keypad">
             {['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0'].map((k) => (
               <button

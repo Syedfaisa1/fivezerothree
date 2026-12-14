@@ -1668,6 +1668,10 @@
   padding: 0 26px !important;
 }
 
+.desktop-stage[data-desktop='1'] .keypad-grid {
+  display: none;
+}
+
 /* ==================== hole.money-Inspired Editorial Landing Stage ==================== */
 .screen-scroll:has(.landing-page-root) {
   padding: 0 !important;
