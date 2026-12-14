@@ -1612,6 +1612,62 @@
   gap: 12px;
 }
 
+.desktop-stage[data-desktop='1'] .phone-shell:not(.phone-shell-showcase):not(:has(.desktop-sidebar)) .screen-scroll:has(.onboarding-shell) {
+  padding: 24px max(32px, calc((100% - 860px) / 2));
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.desktop-stage[data-desktop='1'] .onboarding-shell {
+  width: 100%;
+  max-width: 860px;
+  min-height: auto !important;
+  flex: 0 0 auto !important;
+  margin: auto 0;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 32px;
+  padding: 28px 36px !important;
+  box-shadow: 0 24px 64px rgba(20, 20, 22, 0.08);
+  gap: 20px !important;
+}
+
+.desktop-stage[data-desktop='1'] .onboarding-slide {
+  flex-direction: row !important;
+  justify-content: center;
+  text-align: left !important;
+  gap: 40px !important;
+  padding: 12px 8px !important;
+}
+
+.desktop-stage[data-desktop='1'] .onboarding-slide-copy {
+  max-width: 360px !important;
+  align-items: flex-start;
+}
+
+.desktop-stage[data-desktop='1'] .onboarding-slide-copy h1 {
+  font-size: 32px !important;
+}
+
+.desktop-stage[data-desktop='1'] .onboarding-slide-copy p {
+  font-size: 15px !important;
+}
+
+.desktop-stage[data-desktop='1'] .onboarding-footer {
+  flex-direction: row !important;
+  justify-content: space-between !important;
+  align-items: center !important;
+  padding-top: 8px;
+  border-top: 1px solid var(--border);
+}
+
+.desktop-stage[data-desktop='1'] .onboarding-cta-btn {
+  width: auto !important;
+  min-width: 220px;
+  padding: 0 26px !important;
+}
+
 /* ==================== hole.money-Inspired Editorial Landing Stage ==================== */
 .screen-scroll:has(.landing-page-root) {
   padding: 0 !important;

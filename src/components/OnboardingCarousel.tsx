@@ -4,6 +4,7 @@ import { ArrowLeft, ArrowRight, Check, QrCode, Sparkles, UtensilsCrossed, Zap } 
 interface OnboardingCarouselProps {
   onGetStarted: () => void;
   onLogin: () => void;
+  isPostAuth?: boolean;
 }
 
 interface SlideDef {
@@ -474,6 +475,7 @@ const SLIDES: SlideDef[] = [
 export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({
   onGetStarted,
   onLogin,
+  isPostAuth = false,
 }) => {
   const [index, setIndex] = useState(0);
   const [dragOffsetPx, setDragOffsetPx] = useState(0);
@@ -572,6 +574,7 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({
 
   return (
     <div
+      className="onboarding-shell"
       style={{
         display: 'flex',
         flexDirection: 'column',
@@ -665,6 +668,7 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({
           {SLIDES.map((slide) => (
             <div
               key={slide.id}
+              className="onboarding-slide"
               style={{
                 flex: '0 0 100%',
                 width: '100%',
@@ -678,7 +682,7 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({
             >
               {slide.renderArt()}
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 300 }}>
+              <div className="onboarding-slide-copy" style={{ display: 'flex', flexDirection: 'column', gap: 8, maxWidth: 300 }}>
                 <span
                   style={{
                     fontSize: 11,
@@ -717,7 +721,7 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({
       </div>
 
       {/* Expanding pill indicator + CTA + Log in link */}
-      <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
+      <div className="onboarding-footer" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
         <div style={{ display: 'flex', alignItems: 'center', gap: 6 }} role="tablist" aria-label="Onboarding slides">
           {SLIDES.map((s, i) => (
             <button
@@ -740,7 +744,7 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({
 
         <button
           type="button"
-          className="btn-pill"
+          className="btn-pill onboarding-cta-btn"
           onClick={() => {
             if (isLast) onGetStarted();
             else setIndex((i) => i + 1);
@@ -752,25 +756,27 @@ export const OnboardingCarousel: React.FC<OnboardingCarouselProps> = ({
             fontWeight: 800,
           }}
         >
-          {isLast ? 'Get Started' : 'Continue'}
+          {isLast ? (isPostAuth ? 'Continue to Room Setup' : 'Get Started') : 'Continue'}
           <ArrowRight size={17} />
         </button>
 
-        <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
-          Already have an account?{' '}
-          <button
-            type="button"
-            onClick={onLogin}
-            style={{
-              fontWeight: 800,
-              color: 'var(--text-primary)',
-              textDecoration: 'underline',
-              textUnderlineOffset: 3,
-            }}
-          >
-            Log in
-          </button>
-        </div>
+        {!isPostAuth && (
+          <div style={{ fontSize: 13, color: 'var(--text-secondary)' }}>
+            Already have an account?{' '}
+            <button
+              type="button"
+              onClick={onLogin}
+              style={{
+                fontWeight: 800,
+                color: 'var(--text-primary)',
+                textDecoration: 'underline',
+                textUnderlineOffset: 3,
+              }}
+            >
+              Log in
+            </button>
+          </div>
+        )}
       </div>
     </div>
   );

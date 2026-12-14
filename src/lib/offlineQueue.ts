@@ -1,11 +1,12 @@
 import {
   setMonthStatusInSupabase,
   softDeleteExpenseInSupabase,
+  syncMealsInSupabase,
   togglePaymentInSupabase,
   upsertExpenseInSupabase,
 } from './roomSync';
 import { isSupabaseConfigured } from './supabase';
-import { Expense, SettlementTransfer } from '../types';
+import { Expense, GuestMeal, MemberId, SettlementTransfer, WeeklyMenu } from '../types';
 
 export interface OfflineAction {
   id: string;
@@ -54,38 +55,65 @@ export async function flushOfflineQueue(): Promise<{ flushed: number; remaining:
     return { flushed: 0, remaining: queue.length };
   }
 
+  const failed: OfflineAction[] = [];
+  let flushed = 0;
+
   if (isSupabaseConfigured) {
     for (const action of queue) {
       const p = action.payload;
-      if (action.type === 'save_expense' && p.roomId && p.expense) {
-        await upsertExpenseInSupabase(
-          p.roomId as string,
-          p.expense as Expense,
-          Boolean(p.isNew)
-        );
-      } else if (action.type === 'delete_expense' && p.expenseId) {
-        await softDeleteExpenseInSupabase(p.expenseId as string);
-      } else if (action.type === 'toggle_payment' && p.roomId && p.monthKey && p.transfer) {
-        await togglePaymentInSupabase(
-          p.roomId as string,
-          p.monthKey as string,
-          p.transfer as SettlementTransfer,
-          Boolean(p.paid)
-        );
-      } else if (action.type === 'close_month' && p.roomId && p.monthKey && p.status) {
-        await setMonthStatusInSupabase(
-          p.roomId as string,
-          p.monthKey as string,
-          p.status as 'Open' | 'Closed'
-        );
+      try {
+        let res: { error?: string } = {};
+        if (action.type === 'save_expense' && p.roomId && p.expense) {
+          res = await upsertExpenseInSupabase(
+            p.roomId as string,
+            p.expense as Expense,
+            Boolean(p.isNew)
+          );
+        } else if (action.type === 'delete_expense' && p.expenseId) {
+          res = await softDeleteExpenseInSupabase(p.expenseId as string);
+        } else if (action.type === 'toggle_payment' && p.roomId && p.monthKey && p.transfer) {
+          res = await togglePaymentInSupabase(
+            p.roomId as string,
+            p.monthKey as string,
+            p.transfer as SettlementTransfer,
+            Boolean(p.paid)
+          );
+        } else if (action.type === 'update_meals' && p.roomId && p.monthKey) {
+          res = await syncMealsInSupabase(
+            p.roomId as string,
+            p.monthKey as string,
+            (p.memberCounts as Record<MemberId, number>) || {},
+            (p.guestMeals as GuestMeal[]) || [],
+            p.weeklyMenu as WeeklyMenu
+          );
+        } else if (action.type === 'close_month' && p.roomId && p.monthKey && p.status) {
+          res = await setMonthStatusInSupabase(
+            p.roomId as string,
+            p.monthKey as string,
+            p.status as 'Open' | 'Closed'
+          );
+        }
+        if (res.error) {
+          failed.push(action);
+        } else {
+          flushed += 1;
+        }
+      } catch {
+        failed.push(action);
       }
     }
+  } else {
+    flushed = queue.length;
   }
 
   try {
-    localStorage.removeItem(QUEUE_KEY);
+    if (failed.length === 0) {
+      localStorage.removeItem(QUEUE_KEY);
+    } else {
+      localStorage.setItem(QUEUE_KEY, JSON.stringify(failed));
+    }
   } catch {
     // Ignore
   }
-  return { flushed: queue.length, remaining: 0 };
+  return { flushed, remaining: failed.length };
 }

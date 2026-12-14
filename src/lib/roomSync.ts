@@ -301,11 +301,11 @@ export async function upsertExpenseInSupabase(
   roomId: string,
   expense: Expense,
   isNew: boolean
-) {
-  if (!supabase) return;
+): Promise<{ error?: string }> {
+  if (!supabase) return {};
   const monthKey = expense.date.slice(0, 7);
   const monthId = await ensureMonthId(roomId, monthKey);
-  if (!monthId) return;
+  if (!monthId) return { error: 'Could not resolve month record' };
 
   const payload = {
     room_id: roomId,
@@ -323,19 +323,20 @@ export async function upsertExpenseInSupabase(
     created_by: expense.createdBy || null,
   };
 
-  if (isNew) {
-    await supabase.from('expenses').insert({ id: expense.id, ...payload });
-  } else {
-    await supabase.from('expenses').update(payload).eq('id', expense.id);
-  }
+  const { error } = isNew
+    ? await supabase.from('expenses').insert({ id: expense.id, ...payload })
+    : await supabase.from('expenses').update(payload).eq('id', expense.id);
+
+  return error ? { error: error.message } : {};
 }
 
-export async function softDeleteExpenseInSupabase(expenseId: string) {
-  if (!supabase) return;
-  await supabase
+export async function softDeleteExpenseInSupabase(expenseId: string): Promise<{ error?: string }> {
+  if (!supabase) return {};
+  const { error } = await supabase
     .from('expenses')
     .update({ deleted_at: new Date().toISOString() })
     .eq('id', expenseId);
+  return error ? { error: error.message } : {};
 }
 
 export async function syncMealsInSupabase(
@@ -344,11 +345,11 @@ export async function syncMealsInSupabase(
   memberCounts: Record<MemberId, number>,
   guestMeals: GuestMeal[],
   weeklyMenu: WeeklyMenu
-) {
-  if (!supabase) return;
+): Promise<{ error?: string }> {
+  if (!supabase) return {};
   const monthId = await ensureMonthId(roomId, monthKey);
   if (monthId) {
-    await supabase.from('meal_entries').upsert(
+    const { error: mealErr } = await supabase.from('meal_entries').upsert(
       {
         room_id: roomId,
         month_id: monthId,
@@ -358,8 +359,13 @@ export async function syncMealsInSupabase(
       },
       { onConflict: 'room_id,month_id' }
     );
+    if (mealErr) return { error: mealErr.message };
   }
-  await supabase.from('rooms').update({ weekly_menu: weeklyMenu }).eq('id', roomId);
+  const { error: roomErr } = await supabase
+    .from('rooms')
+    .update({ weekly_menu: weeklyMenu })
+    .eq('id', roomId);
+  return roomErr ? { error: roomErr.message } : {};
 }
 
 export async function togglePaymentInSupabase(
@@ -367,12 +373,12 @@ export async function togglePaymentInSupabase(
   monthKey: string,
   transfer: SettlementTransfer,
   paid: boolean
-) {
-  if (!supabase) return;
+): Promise<{ error?: string }> {
+  if (!supabase) return {};
   const monthId = await ensureMonthId(roomId, monthKey);
-  if (!monthId) return;
+  if (!monthId) return { error: 'Could not resolve month record' };
 
-  await supabase.from('payments').upsert(
+  const { error } = await supabase.from('payments').upsert(
     {
       room_id: roomId,
       month_id: monthId,
@@ -385,28 +391,33 @@ export async function togglePaymentInSupabase(
     },
     { onConflict: 'room_id,month_id,transfer_key' }
   );
+  return error ? { error: error.message } : {};
 }
 
 export async function setMonthStatusInSupabase(
   roomId: string,
   monthKey: string,
   status: 'Open' | 'Closed'
-) {
-  if (!supabase) return;
+): Promise<{ error?: string }> {
+  if (!supabase) return {};
   const monthId = await ensureMonthId(roomId, monthKey);
-  if (!monthId) return;
-  await supabase
+  if (!monthId) return { error: 'Could not resolve month record' };
+  const { error } = await supabase
     .from('months')
     .update({
       status,
       closed_at: status === 'Closed' ? new Date().toISOString() : null,
     })
     .eq('id', monthId);
+  return error ? { error: error.message } : {};
 }
 
-export async function addMemberInSupabase(roomId: string, member: Member) {
-  if (!supabase) return;
-  await supabase.from('members').insert({
+export async function addMemberInSupabase(
+  roomId: string,
+  member: Member
+): Promise<{ error?: string }> {
+  if (!supabase) return {};
+  const { error } = await supabase.from('members').insert({
     id: member.id,
     room_id: roomId,
     name: member.name,
@@ -415,16 +426,26 @@ export async function addMemberInSupabase(roomId: string, member: Member) {
     role: member.role,
     claim_token: member.claimToken || null,
   });
+  return error ? { error: error.message } : {};
 }
 
-export async function updateMemberInSupabase(memberId: string, name: string, upiId: string) {
-  if (!supabase) return;
-  await supabase.from('members').update({ name, upi_id: upiId }).eq('id', memberId);
+export async function updateMemberInSupabase(
+  memberId: string,
+  name: string,
+  upiId: string
+): Promise<{ error?: string }> {
+  if (!supabase) return {};
+  const { error } = await supabase
+    .from('members')
+    .update({ name, upi_id: upiId })
+    .eq('id', memberId);
+  return error ? { error: error.message } : {};
 }
 
-export async function removeMemberInSupabase(memberId: string) {
-  if (!supabase) return;
-  await supabase.from('members').delete().eq('id', memberId);
+export async function removeMemberInSupabase(memberId: string): Promise<{ error?: string }> {
+  if (!supabase) return {};
+  const { error } = await supabase.from('members').delete().eq('id', memberId);
+  return error ? { error: error.message } : {};
 }
 
 export async function updateRoomConfigInSupabase(
@@ -436,20 +457,28 @@ export async function updateRoomConfigInSupabase(
     language?: LanguageCode;
     categories?: CategoryMeta[];
   }
-) {
-  if (!supabase) return;
-  await supabase.from('rooms').update(patch).eq('id', roomId);
+): Promise<{ error?: string }> {
+  if (!supabase) return {};
+  const { error } = await supabase.from('rooms').update(patch).eq('id', roomId);
+  return error ? { error: error.message } : {};
 }
 
 export async function logActivityInSupabase(
   roomId: string,
   actorMemberId: string,
   action: string
-) {
-  if (!supabase) return;
-  await supabase.from('activity_log').insert({
+): Promise<{ error?: string }> {
+  if (!supabase) return {};
+  const { error } = await supabase.from('activity_log').insert({
     room_id: roomId,
     actor_member_id: actorMemberId || null,
     action,
   });
+  return error ? { error: error.message } : {};
+}
+
+export async function deleteMyAccountInSupabase(): Promise<{ error?: string }> {
+  if (!supabase) return { error: 'Supabase not configured' };
+  const { error } = await supabase.rpc('delete_my_account');
+  return error ? { error: error.message } : {};
 }

@@ -22,6 +22,7 @@ import {
   softDeleteExpenseInSupabase,
   syncMealsInSupabase,
   togglePaymentInSupabase,
+  deleteMyAccountInSupabase,
   updateMemberInSupabase,
   updateRoomConfigInSupabase,
   upsertExpenseInSupabase,
@@ -115,6 +116,23 @@ function getNormalizedPathname(): string {
   return window.location.pathname.replace(/\/+$/, '') || '/';
 }
 
+const SCREEN_IDS: readonly ScreenId[] = [
+  'home',
+  'expenses',
+  'menu',
+  'more',
+  'games',
+  'members',
+  'settlement',
+  'reports',
+  'settings',
+];
+
+function parseScreenFromPath(pathname: string): ScreenId | null {
+  const clean = pathname.replace(/\/+$/, '').replace(/^\//, '');
+  return (SCREEN_IDS as readonly string[]).includes(clean) ? (clean as ScreenId) : null;
+}
+
 function detectDesktopOrIpad(): boolean {
   if (typeof window === 'undefined' || typeof navigator === 'undefined') return false;
   const wideEnough = window.innerWidth >= 768;
@@ -166,7 +184,9 @@ function readInitialClaimToken(): string | null {
 
 export const App: React.FC = () => {
   const [state, setState] = useState<RoomSplitState>(loadInitialState);
-  const [screen, setScreen] = useState<ScreenId>('home');
+  const [screen, setScreen] = useState<ScreenId>(
+    () => parseScreenFromPath(getNormalizedPathname()) || 'home'
+  );
   const [expenseCategoryFilter, setExpenseCategoryFilter] = useState<CategoryId | 'all'>('all');
   const [addSheetOpen, setAddSheetOpen] = useState(false);
   const [editingExpense, setEditingExpense] = useState<Expense | null>(null);
@@ -190,7 +210,7 @@ export const App: React.FC = () => {
     if (showcaseMode || typeof window === 'undefined') return false;
     const path = getNormalizedPathname();
     if (path === '/download') return false;
-    if (isStandalonePwa() || path === '/login') return true;
+    if (isStandalonePwa() || path === '/login' || path === '/signup') return true;
     try {
       const hasSbSession = Object.keys(localStorage).some(
         (k) => k.startsWith('sb-') && k.endsWith('-auth-token')
@@ -202,7 +222,8 @@ export const App: React.FC = () => {
   });
   const [splashFadingOut, setSplashFadingOut] = useState(false);
   const [showAuthGate, setShowAuthGate] = useState(() => {
-    return isStandalonePwa() || getNormalizedPathname() === '/login';
+    const path = getNormalizedPathname();
+    return isStandalonePwa() || path === '/login' || path === '/signup';
   });
   const [onboardingDone, setOnboardingDone] = useState<boolean>(() => {
     try {
@@ -222,7 +243,9 @@ export const App: React.FC = () => {
   const [localUser, setLocalUser] = useState<LocalAccount | null>(() =>
     isSupabaseConfigured ? null : getLocalSession()
   );
-  const [authView, setAuthView] = useState<AuthView>('login');
+  const [authView, setAuthView] = useState<AuthView>(() =>
+    getNormalizedPathname() === '/signup' ? 'signup' : 'login'
+  );
   const [recoveryMode, setRecoveryMode] = useState(false);
   const [userId, setUserId] = useState<string | null>(null);
   const [userEmail, setUserEmail] = useState<string | undefined>(undefined);
@@ -668,6 +691,9 @@ export const App: React.FC = () => {
       setExpenseCategoryFilter(filterCat || 'all');
     }
     setScreen(target);
+    if (typeof window !== 'undefined' && isDesktopLayout && getNormalizedPathname() !== `/${target}`) {
+      window.history.pushState({ screen: target }, '', `/${target}`);
+    }
   };
 
   const handleSaveExpense = (
@@ -955,6 +981,29 @@ export const App: React.FC = () => {
     setScreen('home');
   };
 
+  const handleDeleteAccount = async () => {
+    if (isSupabaseConfigured && userId) {
+      const { error } = await deleteMyAccountInSupabase();
+      if (error) {
+        triggerSnackbar(error, null);
+        return;
+      }
+      await signOutUser();
+    }
+    try {
+      localStorage.removeItem(STORAGE_KEY);
+    } catch {
+      // Ignore
+    }
+    setDbRoomId(null);
+    setUserId(null);
+    setUserEmail(undefined);
+    setUserName(undefined);
+    setLocalUser(null);
+    handleResetApp();
+    triggerSnackbar('Account deleted', null);
+  };
+
   const isAuthenticated = isSupabaseConfigured ? Boolean(userId) : Boolean(localUser);
   const hasRoom = isSupabaseConfigured ? Boolean(dbRoomId) : state.isOnboarded;
   const activeEmail = isSupabaseConfigured ? userEmail : localUser?.email;
@@ -1089,6 +1138,7 @@ export const App: React.FC = () => {
     if (tourPreviewOpen) {
       return (
         <OnboardingCarousel
+          isPostAuth
           onGetStarted={() => setTourPreviewOpen(false)}
           onLogin={() => setTourPreviewOpen(false)}
         />
@@ -1134,8 +1184,8 @@ export const App: React.FC = () => {
               triggerEntrySplash();
               setAuthView('signup');
               setShowAuthGate(true);
-              if (typeof window !== 'undefined' && getNormalizedPathname() !== '/login') {
-                window.history.pushState({}, '', '/login');
+              if (typeof window !== 'undefined' && getNormalizedPathname() !== '/signup') {
+                window.history.pushState({}, '', '/signup');
               }
             }}
             onOpenDownload={() => {
@@ -1144,14 +1194,6 @@ export const App: React.FC = () => {
                 window.history.replaceState({}, '', '/download');
               }
             }}
-          />
-        );
-      }
-      if (!recoveryMode && !onboardingDone) {
-        return (
-          <OnboardingCarousel
-            onGetStarted={() => completeOnboarding('signup')}
-            onLogin={() => completeOnboarding('login')}
           />
         );
       }
@@ -1198,6 +1240,15 @@ export const App: React.FC = () => {
     }
 
     if (!hasRoom) {
+      if (!onboardingDone && !pendingClaimToken) {
+        return (
+          <OnboardingCarousel
+            isPostAuth
+            onGetStarted={() => completeOnboarding('login')}
+            onLogin={() => completeOnboarding('login')}
+          />
+        );
+      }
       if (isSupabaseConfigured) {
         return (
           <AuthRoomGate
@@ -1283,11 +1334,26 @@ export const App: React.FC = () => {
             onAddCustomCategory={handleAddCustomCategory}
             onLogout={handleLogout}
             onResetApp={handleResetApp}
+            onDeleteAccount={handleDeleteAccount}
             onNotify={(msg) => triggerSnackbar(msg, null)}
           />
         );
     }
   };
+
+  const [isDesktopLayout, setIsDesktopLayout] = useState<boolean>(detectDesktopOrIpad);
+
+  useEffect(() => {
+    const update = () => setIsDesktopLayout(detectDesktopOrIpad());
+    window.addEventListener('resize', update);
+    return () => window.removeEventListener('resize', update);
+  }, []);
+
+  useEffect(() => {
+    if (isDesktopLayout && screen === 'more') {
+      setScreen('home');
+    }
+  }, [isDesktopLayout, screen]);
 
   const showAppChrome =
     isAuthenticated && hasRoom && !recoveryMode && !mfaChallengeFactorId && !tourPreviewOpen;
@@ -1297,16 +1363,57 @@ export const App: React.FC = () => {
       showAppChrome && state.room.name
         ? `PadPay - ${state.room.name}`
         : 'PadPay: Split Rent & Bills';
-    if (showAppChrome && typeof window !== 'undefined' && getNormalizedPathname() === '/login') {
-      window.history.replaceState({}, '', '/');
-    }
   }, [showAppChrome, state.room.name]);
+
+  useEffect(() => {
+    if (typeof window === 'undefined' || authLoading || roomResolving || showcaseMode) return;
+    if (pendingClaimToken && !inviteStepAccepted) return;
+
+    let targetPath: string | null = null;
+    if (isDownloadRoute) {
+      targetPath = '/download';
+    } else if (tourPreviewOpen) {
+      targetPath = '/onboarding';
+    } else if (!isAuthenticated || recoveryMode) {
+      targetPath = showAuthGate ? (authView === 'signup' ? '/signup' : '/login') : '/';
+    } else if (mfaChallengeFactorId && userId) {
+      targetPath = '/login';
+    } else if (!hasRoom) {
+      targetPath = !onboardingDone && !pendingClaimToken ? '/onboarding' : '/setup';
+    } else if (showAppChrome) {
+      targetPath = `/${screen}`;
+    }
+
+    if (targetPath && getNormalizedPathname() !== targetPath) {
+      window.history.replaceState(window.history.state, '', targetPath + window.location.search);
+    }
+  }, [
+    authLoading,
+    roomResolving,
+    showcaseMode,
+    isDownloadRoute,
+    tourPreviewOpen,
+    isAuthenticated,
+    recoveryMode,
+    showAuthGate,
+    authView,
+    mfaChallengeFactorId,
+    userId,
+    hasRoom,
+    onboardingDone,
+    pendingClaimToken,
+    inviteStepAccepted,
+    showAppChrome,
+    screen,
+  ]);
+
   const isPrimaryTab =
     showAppChrome && (PRIMARY_TABS as readonly ScreenId[]).includes(screen);
 
   const isInAppWorkspace =
     isAuthenticated && hasRoom && !recoveryMode && !mfaChallengeFactorId && !showcaseMode;
   const needsBackGuard =
+    !isDesktopLayout &&
     isInAppWorkspace &&
     (screen !== 'home' ||
       addSheetOpen ||
@@ -1354,6 +1461,26 @@ export const App: React.FC = () => {
         poppingSentinelRef.current = false;
         return;
       }
+      const path = getNormalizedPathname();
+      if (path === '/download') {
+        setIsDownloadRoute(true);
+        return;
+      }
+      if (path === '/login' || path === '/signup') {
+        setIsDownloadRoute(false);
+        setAuthView(path === '/signup' ? 'signup' : 'login');
+        setShowAuthGate(true);
+        return;
+      }
+      if (path === '/') {
+        setIsDownloadRoute(false);
+        if (!isStandalonePwa()) setShowAuthGate(false);
+      }
+      const routeScreen = parseScreenFromPath(path);
+      if (routeScreen) {
+        setScreen(routeScreen);
+        return;
+      }
       const cur = navBackRef.current;
       if (cur.quickMenuOpen) {
         setQuickMenuOpen(false);
@@ -1393,20 +1520,6 @@ export const App: React.FC = () => {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
-
-  const [isDesktopLayout, setIsDesktopLayout] = useState<boolean>(detectDesktopOrIpad);
-
-  useEffect(() => {
-    const update = () => setIsDesktopLayout(detectDesktopOrIpad());
-    window.addEventListener('resize', update);
-    return () => window.removeEventListener('resize', update);
-  }, []);
-
-  useEffect(() => {
-    if (isDesktopLayout && screen === 'more') {
-      setScreen('home');
-    }
-  }, [isDesktopLayout, screen]);
 
   return (
     <div

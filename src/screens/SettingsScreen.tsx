@@ -63,6 +63,7 @@ interface SettingsScreenProps {
   onAddCustomCategory: (name: string) => void;
   onLogout: () => void;
   onResetApp: () => void;
+  onDeleteAccount?: () => Promise<void> | void;
   onNotify: (msg: string) => void;
 }
 
@@ -80,9 +81,12 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   onAddCustomCategory,
   onLogout,
   onResetApp,
+  onDeleteAccount,
   onNotify,
 }) => {
   const { settings } = state;
+  const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
+  const [deletingAccount, setDeletingAccount] = useState(false);
   const [newCat, setNewCat] = useState('');
   const [pendingGmail, setPendingGmail] = useState<string | null>(() => getGmailReminderPending());
   const [gmailInput, setGmailInput] = useState<string>(() => {
@@ -672,8 +676,69 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
         onClick={onResetApp}
         style={{ width: '100%', color: 'var(--owe-text)' }}
       >
-        <RotateCcw size={17} /> Start fresh (reset room &amp; data)
+        <RotateCcw size={17} /> Start fresh (reset local cache)
       </button>
+
+      {/* Legal & Account Deletion (Compliance) */}
+      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+          <span style={{ fontWeight: 700, fontSize: 14 }}>Privacy &amp; Account</span>
+          <div style={{ display: 'flex', gap: 12, fontSize: 13, fontWeight: 600 }}>
+            <a href="/privacy.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>
+              Privacy Policy
+            </a>
+            <a href="/terms.html" target="_blank" rel="noopener noreferrer" style={{ color: 'var(--primary)' }}>
+              Terms
+            </a>
+          </div>
+        </div>
+        {onDeleteAccount && (
+          !confirmDeleteOpen ? (
+            <button
+              type="button"
+              className="btn-sm-pill btn-secondary"
+              onClick={() => setConfirmDeleteOpen(true)}
+              style={{ width: '100%', color: 'var(--owe-text)' }}
+            >
+              Delete Account
+            </button>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+              <div className="t-caption" style={{ color: 'var(--owe-text)' }}>
+                This permanently unlinks your profile and deletes your authentication account. Shared flat totals stay intact for roommates.
+              </div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button
+                  type="button"
+                  className="btn-sm-pill btn-secondary"
+                  style={{ flex: 1 }}
+                  disabled={deletingAccount}
+                  onClick={() => setConfirmDeleteOpen(false)}
+                >
+                  Cancel
+                </button>
+                <button
+                  type="button"
+                  className="btn-sm-pill"
+                  style={{ flex: 1, background: 'var(--owe-bg)', color: 'var(--owe-text)', fontWeight: 700 }}
+                  disabled={deletingAccount}
+                  onClick={async () => {
+                    setDeletingAccount(true);
+                    try {
+                      await onDeleteAccount();
+                    } finally {
+                      setDeletingAccount(false);
+                      setConfirmDeleteOpen(false);
+                    }
+                  }}
+                >
+                  {deletingAccount ? 'Deleting...' : 'Confirm Delete'}
+                </button>
+              </div>
+            </div>
+          )
+        )}
+      </section>
 
       {/* Change Password Sheet */}
       <BottomSheet
