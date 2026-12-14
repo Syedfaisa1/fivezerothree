@@ -1,4 +1,4 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { Check, Delete, Lock } from 'lucide-react';
 import {
   CategoryId,
@@ -66,6 +66,8 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
     activeMemberId || members[0]?.id || ''
   );
   const [note, setNote] = useState('');
+  const [noteFocused, setNoteFocused] = useState(false);
+  const noteInputRef = useRef<HTMLInputElement | null>(null);
 
   useEffect(() => {
     if (!open) return;
@@ -407,9 +409,16 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
 
           {/* Minimal Note Field */}
           <input
+            ref={noteInputRef}
             type="text"
+            enterKeyHint="done"
             value={note}
             onChange={(e) => setNote(e.target.value)}
+            onFocus={() => setNoteFocused(true)}
+            onBlur={() => setNoteFocused(false)}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') noteInputRef.current?.blur();
+            }}
             placeholder="Optional note (e.g. Milk & bread)"
             aria-label="Expense note"
             style={{
@@ -423,8 +432,12 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
             }}
           />
 
-          {/* Big Amount Display (directly above keypad / typeable on desktop & mobile) */}
+          {/* Big Amount Display (directly above keypad / typeable on desktop) */}
           <label
+            onClick={() => {
+              noteInputRef.current?.blur();
+              setNoteFocused(false);
+            }}
             style={{
               padding: '10px 16px',
               borderRadius: 18,
@@ -454,10 +467,14 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
               <span>{symbol}</span>
               <input
                 type="text"
-                inputMode="numeric"
+                inputMode="none"
                 aria-label="Expense amount"
                 value={amountStr === '0' ? '' : amountStr}
                 placeholder="0"
+                onFocus={() => {
+                  noteInputRef.current?.blur();
+                  setNoteFocused(false);
+                }}
                 onChange={(e) => {
                   const digits = e.target.value.replace(/[^0-9]/g, '').slice(0, 7);
                   setAmountStr(digits.replace(/^0+(?=\d)/, '') || '0');
@@ -478,29 +495,31 @@ export const AddExpenseSheet: React.FC<AddExpenseSheetProps> = ({
             </div>
           </label>
 
-          {/* Big Amount Keypad (shown on mobile touch, hidden on desktop where keyboard is used) */}
-          <div className="keypad-grid" role="group" aria-label="Amount keypad">
-            {['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0'].map((k) => (
+          {/* Big Amount Keypad (shown on mobile when typing amount, hidden when typing note or on desktop) */}
+          {!noteFocused && (
+            <div className="keypad-grid" role="group" aria-label="Amount keypad">
+              {['1', '2', '3', '4', '5', '6', '7', '8', '9', '00', '0'].map((k) => (
+                <button
+                  key={k}
+                  type="button"
+                  className="keypad-key"
+                  style={{ minHeight: 40, fontSize: 18 }}
+                  onClick={() => handleKeyPress(k)}
+                >
+                  {k}
+                </button>
+              ))}
               <button
-                key={k}
                 type="button"
                 className="keypad-key"
-                style={{ minHeight: 40, fontSize: 18 }}
-                onClick={() => handleKeyPress(k)}
+                style={{ minHeight: 40 }}
+                aria-label="Backspace"
+                onClick={() => handleKeyPress('back')}
               >
-                {k}
+                <Delete size={18} />
               </button>
-            ))}
-            <button
-              type="button"
-              className="keypad-key"
-              style={{ minHeight: 40 }}
-              aria-label="Backspace"
-              onClick={() => handleKeyPress('back')}
-            >
-              <Delete size={18} />
-            </button>
-          </div>
+            </div>
+          )}
 
           {/* Save CTA */}
           <button
