@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import {
   ArrowLeft,
+  Bell,
   Cloud,
   Coins,
   Copy,
@@ -27,6 +28,13 @@ import {
   setGmailReminderPending,
 } from '../lib/emailRateLimit';
 import { localResetPassword } from '../lib/localAuth';
+import {
+  disableRoomPush,
+  enableRoomPush,
+  getExistingPushSubscription,
+  isPushSupported,
+  isVapidConfigured,
+} from '../lib/pushNotifications';
 import {
   enrollTotpFactor,
   getMfaStatus,
@@ -87,6 +95,20 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
   const { settings } = state;
   const [confirmDeleteOpen, setConfirmDeleteOpen] = useState(false);
   const [deletingAccount, setDeletingAccount] = useState(false);
+  const [pushEnabled, setPushEnabled] = useState(false);
+  const [pushBusy, setPushBusy] = useState(false);
+  const pushSupported = isPushSupported();
+  const vapidReady = isVapidConfigured();
+
+  useEffect(() => {
+    let active = true;
+    getExistingPushSubscription().then((sub) => {
+      if (active) setPushEnabled(Boolean(sub));
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
   const [newCat, setNewCat] = useState('');
   const [pendingGmail, setPendingGmail] = useState<string | null>(() => getGmailReminderPending());
   const [gmailInput, setGmailInput] = useState<string>(() => {
@@ -498,6 +520,67 @@ export const SettingsScreen: React.FC<SettingsScreenProps> = ({
           </span>
           <span className="t-caption">{offlineQueueCount} queued</span>
         </div>
+      </section>
+
+      {/* Room Push Notifications */}
+      <section className="card" style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+            <Bell size={18} color={pushEnabled ? 'var(--get-text)' : 'var(--text-primary)'} />
+            <div>
+              <div style={{ fontWeight: 700, fontSize: 15 }}>Push Notifications</div>
+              <div className="t-caption">
+                Get alerts when roommates add bills, meals, or settle up
+              </div>
+            </div>
+          </div>
+          <span className={`status-badge ${pushEnabled ? 'badge-get' : 'badge-pending'}`}>
+            {pushEnabled ? 'ON' : 'OFF'}
+          </span>
+        </div>
+
+        {!pushSupported ? (
+          <div className="t-caption" style={{ color: 'var(--text-secondary)' }}>
+            On iPhone/iPad, tap <strong>Share → Add to Home Screen</strong> first (iOS 16.4+) to enable push notifications.
+          </div>
+        ) : (
+          <button
+            type="button"
+            className="btn-sm-pill btn-secondary"
+            disabled={pushBusy || !isSupabaseConfigured}
+            style={{ width: '100%', fontWeight: 700 }}
+            onClick={async () => {
+              setPushBusy(true);
+              try {
+                if (pushEnabled) {
+                  const res = await disableRoomPush();
+                  if (res.error) onNotify(res.error);
+                  else {
+                    setPushEnabled(false);
+                    onNotify('Push notifications turned off');
+                  }
+                } else {
+                  const res = await enableRoomPush(state.room.id);
+                  if (res.error) onNotify(res.error);
+                  else {
+                    setPushEnabled(true);
+                    onNotify('Push notifications enabled!');
+                  }
+                }
+              } finally {
+                setPushBusy(false);
+              }
+            }}
+          >
+            {pushBusy
+              ? 'Updating...'
+              : !vapidReady
+              ? 'Configure VITE_VAPID_PUBLIC_KEY to enable'
+              : pushEnabled
+              ? 'Turn Off Notifications'
+              : 'Enable Room Notifications'}
+          </button>
+        )}
       </section>
 
       {/* Theme, Currency, Language, Split Default */}

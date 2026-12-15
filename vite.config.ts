@@ -7,7 +7,7 @@ export default defineConfig({
     react(),
     VitePWA({
       registerType: 'prompt',
-      includeAssets: ['icon.svg'],
+      includeAssets: ['icon.svg', 'sw-push.js'],
       manifest: {
         name: 'PadPay: Split Rent & Bills',
         short_name: 'PadPay',
@@ -28,6 +28,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ['**/*.{js,css,html,svg,png,woff2}'],
+        importScripts: ['/sw-push.js'],
         cleanupOutdatedCaches: true,
         navigateFallbackDenylist: [/^\/privacy\.html$/, /^\/terms\.html$/, /^\/google.*\.html$/],
       },

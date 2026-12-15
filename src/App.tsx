@@ -28,6 +28,7 @@ import {
   upsertExpenseInSupabase,
 } from './lib/roomSync';
 import { getMfaStatus, isSupabaseConfigured, signOutUser, supabase } from './lib/supabase';
+import { notifyRoomPush } from './lib/pushNotifications';
 import {
   AppSettings,
   CategoryId,
@@ -744,6 +745,13 @@ export const App: React.FC = () => {
     if (dbRoomId && isOnline) {
       upsertExpenseInSupabase(dbRoomId, nextExpense, isNew);
       logActivityInSupabase(dbRoomId, state.activeMemberId, logText);
+      const actor = activeMemberObj?.name || activeName || 'Roommate';
+      notifyRoomPush(dbRoomId, {
+        title: state.room.name || 'PadPay',
+        body: `${actor} ${isNew ? 'added' : 'updated'} ${expenseData.title} (${moneyText})`,
+        url: '/expenses',
+        tag: 'padpay-expense',
+      });
     }
   };
 
@@ -771,6 +779,13 @@ export const App: React.FC = () => {
     if (dbRoomId && isOnline) {
       softDeleteExpenseInSupabase(expenseId);
       logActivityInSupabase(dbRoomId, state.activeMemberId, logText);
+      const actor = activeMemberObj?.name || activeName || 'Roommate';
+      notifyRoomPush(dbRoomId, {
+        title: state.room.name || 'PadPay',
+        body: `${actor} deleted ${target?.title || 'an expense'}`,
+        url: '/expenses',
+        tag: 'padpay-expense',
+      });
     }
   };
 
@@ -786,6 +801,13 @@ export const App: React.FC = () => {
     );
     if (dbRoomId && isOnline) {
       syncMealsInSupabase(dbRoomId, state.month, monthMealCounts, monthGuestMeals, nextMenu);
+      const actor = activeMemberObj?.name || activeName || 'Roommate';
+      notifyRoomPush(dbRoomId, {
+        title: state.room.name || 'PadPay',
+        body: `${actor} updated ${day.toUpperCase()} ${slot} menu`,
+        url: '/menu',
+        tag: 'padpay-menu',
+      });
     }
   };
 
@@ -830,6 +852,13 @@ export const App: React.FC = () => {
     );
     if (dbRoomId && isOnline) {
       syncMealsInSupabase(dbRoomId, state.month, monthMealCounts, nextGuestMeals, state.weeklyMenu);
+      const actor = activeMemberObj?.name || activeName || 'Roommate';
+      notifyRoomPush(dbRoomId, {
+        title: state.room.name || 'PadPay',
+        body: `${actor} added ${count} guest meal(s) for ${name}`,
+        url: '/menu',
+        tag: 'padpay-menu',
+      });
     }
   };
 
@@ -856,6 +885,13 @@ export const App: React.FC = () => {
     );
     if (dbRoomId && isOnline && transferObj) {
       togglePaymentInSupabase(dbRoomId, state.month, transferObj, !already);
+      const actor = activeMemberObj?.name || activeName || 'Roommate';
+      notifyRoomPush(dbRoomId, {
+        title: state.room.name || 'PadPay',
+        body: `${actor} marked a transfer as ${already ? 'Pending' : 'Paid'}`,
+        url: '/settlement',
+        tag: 'padpay-settlement',
+      });
     }
   };
 
@@ -876,6 +912,13 @@ export const App: React.FC = () => {
     );
     if (dbRoomId && isOnline) {
       setMonthStatusInSupabase(dbRoomId, state.month, nextStatus);
+      const actor = activeMemberObj?.name || activeName || 'Roommate';
+      notifyRoomPush(dbRoomId, {
+        title: state.room.name || 'PadPay',
+        body: `${actor} ${isClosed ? 'reopened' : 'closed'} ${label}`,
+        url: '/settlement',
+        tag: 'padpay-settlement',
+      });
     }
   };
 
@@ -890,6 +933,13 @@ export const App: React.FC = () => {
     );
     if (dbRoomId && isOnline) {
       addMemberInSupabase(dbRoomId, nextMember);
+      const actor = activeMemberObj?.name || activeName || 'Roommate';
+      notifyRoomPush(dbRoomId, {
+        title: state.room.name || 'PadPay',
+        body: `${actor} added ${name} to the room`,
+        url: '/members',
+        tag: 'padpay-members',
+      });
     }
   };
 
